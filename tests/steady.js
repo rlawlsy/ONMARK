@@ -25,7 +25,7 @@ export default function () {
     http.get(`${BASE}${path}`, { timeout: '5s' });
   } else {
     const sid = String(20000000 + Math.floor(Math.random() * 9999999));
-    http.post(`${BASE}/api/events/1/register`, JSON.stringify({ studentId: sid }),
+    http.post(`${BASE}/api/events/1/register`, JSON.stringify({ studentId: sid, pin: '1234' }),
       { headers: { 'content-type': 'application/json' }, timeout: '5s' });
   }
 }

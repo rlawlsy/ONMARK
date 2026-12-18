@@ -34,14 +34,15 @@ flowchart LR
 
 ## 저장소 구성
 ```
-├─ app/          # Node.js 신청 API (pg, redis), test/(정합성·장애·오픈 시각 테스트)
+├─ app/          # 신청 서버(Node.js, pg, redis): server.js, lib/, test/
+│  └─ web/       # 학생·학생회 화면(React, TypeScript), test/(Chrome 화면 테스트)
 ├─ terraform/    # 인프라 코드, policy/(Conftest), templates/user_data
 ├─ tests/        # k6 부하·고정 부하 스크립트
 ├─ scripts/      # plan 정책 검사, 장애 주입(S1·S4), DB 페일오버, PITR 훈련, 집계
 ├─ scenarios/    # S1, S4 기록(타임라인·전후 수치·포스트모템)
 ├─ evidence/     # 정적 분석·정책·지표 그래프·가용성·비용·재현 근거
 ├─ docs/         # REPORT.md, REPORT.pdf
-└─ .github/workflows/iac-check.yml   # fmt·validate·tflint·trivy·conftest·앱 테스트·gitleaks
+└─ .github/workflows/iac-check.yml   # fmt·validate·tflint·trivy·conftest·앱과 화면 테스트·gitleaks
 ```
 
 ## 실행 방법
@@ -63,7 +64,16 @@ terraform destroy
 docker run -d --rm --name seonchak-test-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:15432:5432 postgres:16.16-alpine
 docker run -d --rm --name seonchak-test-redis -p 127.0.0.1:16379:6379 redis:7.4.12-alpine
 cd app && npm ci && npm test
+cd web && npm ci && npm run build && npm test    # 설치된 Chrome을 씁니다
 ```
+위의 두 컨테이너를 켠 채로 화면을 직접 볼 수 있습니다. 학생 화면은 http://127.0.0.1:8080 , 학생회 화면은 `/admin`입니다.
+```bash
+docker exec seonchak-test-pg createdb -U postgres seonchak
+cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PASSWORD=test DB_SSL=false \
+  REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin npm start
+```
+> **AWS 배포 상태**: `terraform/`은 아직 `server.js` 한 파일만 서버에 올립니다. 화면과 `lib/`가 생긴 지금 버전은 컨테이너 배포로 바꾼 뒤 올릴 수 있습니다. 위 "주요 수치"는 바꾸기 전 버전(`5b39776`)으로 잰 값입니다.
+
 시나리오 재현은 `scenarios/*/README.md`를 보세요. "개선 전" 상태는 `scripts/vars-before.txt`의 변수로 만듭니다.
 
 ## 주의

@@ -1,12 +1,13 @@
 # 오픈소스와 외부 구성 요소
 
-이 저장소의 코드(앱, Terraform, 정책, 스크립트)는 직접 작성했습니다. 아래 구성 요소를 **수정 없이 의존성 또는 도구로** 사용했습니다. 2026-12-13 기준입니다.
+이 저장소의 코드(앱, Terraform, 정책, 스크립트)는 직접 작성했습니다. 아래 구성 요소를 **수정 없이 의존성 또는 도구로** 사용했습니다. 2026-12-18 기준입니다.
 
 ## 앱 의존성 (배포물에 포함)
 | 이름 | 버전 | 라이선스 | 출처 | 용도 |
 |---|---|---|---|---|
 | node-postgres (`pg`) | 8.13.1 | MIT | https://github.com/brianc/node-postgres | PostgreSQL 클라이언트 |
 | node-redis (`redis`) | 4.7.0 | MIT | https://github.com/redis/node-redis | Redis 클라이언트 |
+| React (`react`, `react-dom`) | 19.3.1 | MIT | https://github.com/facebook/react | 화면 |
 | Node.js | Amazon Linux 2023 패키지 | MIT 외 | https://nodejs.org | 런타임 |
 
 `pg`, `redis`의 하위 의존성은 `app/package-lock.json`에 버전이 고정되어 있으며 모두 MIT 또는 ISC입니다.
@@ -21,6 +22,9 @@
 ## 검사·시험 도구 (실행만 하고 배포물에 포함하지 않음)
 | 이름 | 버전 | 라이선스 | 출처 |
 |---|---|---|---|
+| Vite, @vitejs/plugin-react | 8.4.4, 6.3.1 | MIT | https://github.com/vitejs/vite |
+| TypeScript | 6.0.3 | Apache-2.0 | https://github.com/microsoft/TypeScript |
+| Playwright (`playwright-core`) | 1.66.1 | Apache-2.0 | https://github.com/microsoft/playwright |
 | Trivy | 0.77.0 | Apache-2.0 | https://github.com/aquasecurity/trivy |
 | TFLint (+ aws ruleset 0.40.0) | 0.66.0 | MPL-2.0 | https://github.com/terraform-linters/tflint |
 | Conftest / OPA | 0.71.1 | Apache-2.0 | https://github.com/open-policy-agent/conftest |

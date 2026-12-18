@@ -40,7 +40,7 @@ export default function () {
   } else {
     const sid = String(20000000 + Math.floor(Math.random() * 9999999));
     const ev = 1 + Math.floor(Math.random() * 4);
-    const r = http.post(`${BASE}/api/events/${ev}/register`, JSON.stringify({ studentId: sid }),
+    const r = http.post(`${BASE}/api/events/${ev}/register`, JSON.stringify({ studentId: sid, pin: '1234' }),
       { headers: { 'content-type': 'application/json' }, tags: { kind: 'register' } });
     check(r, { 'register 201/409': (x) => x.status === 201 || x.status === 409 });
   }

@@ -20,9 +20,10 @@ test('신청하면 201, 같은 학번으로 또 신청하면 DUPLICATE이고 자
   assert.deepEqual(await env.state(ev), { remaining: 9, taken: 1 });
 });
 
-test('학번이 숫자 8자리가 아니면 400', async () => {
+test('학번이 숫자 8자리, 비밀번호가 숫자 4자리가 아니면 400', async () => {
   const ev = await env.createEvent(10);
   for (const bad of ['', '1234567', '123456789', 'abcdefgh']) assert.equal((await a.register(ev, bad)).status, 400);
+  for (const bad of ['', '123', '12345', 'abcd']) assert.equal((await a.register(ev, sid(1), bad)).status, 400);
   assert.deepEqual(await env.state(ev), { remaining: 10, taken: 0 });
 });
 

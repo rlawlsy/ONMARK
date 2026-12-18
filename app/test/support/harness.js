@@ -79,7 +79,8 @@ async function setup(fileNo) {
         DB_NAME: dbName, DB_SSL: 'false', REDIS_URL: `redis://127.0.0.1:${redisProxy.port}/${redisDb}`,
         // 정확성을 보는 테스트라, 시험 PC의 DB가 잠깐 느려도 연결 대기에서 끊기지 않게 한다.
         // 앱 6개가 동시에 뜨므로 DB 최대 연결 수(기본 100)를 넘지 않게 앱마다 8개만 연다.
-        ADMIN_TOKEN: 'test-token', DB_CONNECT_TIMEOUT_MS: '15000', DB_POOL: '8', ...env,
+        ADMIN_TOKEN: 'test-token', DB_CONNECT_TIMEOUT_MS: '15000', DB_POOL: '8',
+        PIN_SECRET: 'test-pin-secret-not-real', SEED_SAMPLE: 'false', ...env,
       },
       stdio: ['ignore', process.env.TEST_APP_LOG ? 'inherit' : 'ignore', 'inherit'],
     });
@@ -93,7 +94,17 @@ async function setup(fileNo) {
       } catch { return false; }
     };
     await until(ready, 15_000, '앱이 뜨지 않음');
-    return { base, ready, register: (eventId, studentId) => register(base, eventId, studentId) };
+    return {
+      base, ready,
+      register: (eventId, studentId, pin = '1234') => post(base, `/api/events/${eventId}/register`, { studentId, pin }),
+      cancel: (eventId, studentId, pin = '1234') => post(base, `/api/events/${eventId}/cancel`, { studentId, pin }),
+      mine: (studentId, pin = '1234') => post(base, '/api/my', { studentId, pin }),
+      admin: async (path, body) => {
+        const r = await fetch(`${base}/api/admin${path}`, {
+          method: body ? 'POST' : 'GET', headers: { 'x-admin-token': 'test-token' }, body: body && JSON.stringify(body) });
+        return { status: r.status, body: await r.json() };
+      },
+    };
   }
 
   // 행사를 하나 만든다. opensInMs가 양수면 그만큼 뒤에 열린다.
@@ -130,10 +141,10 @@ async function setup(fileNo) {
   return { startApp, createEvent, state, close, db, redis, dbProxy, redisProxy };
 }
 
-async function register(base, eventId, studentId) {
-  const r = await fetch(`${base}/api/events/${eventId}/register`, {
+async function post(base, path, body) {
+  const r = await fetch(base + path, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ studentId }), signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify(body), signal: AbortSignal.timeout(20_000),
   });
   return { status: r.status, body: await r.json() };
 }

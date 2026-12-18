@@ -1,0 +1,71 @@
+/* 육상 트랙: 트랙 색과 흰 레인 선을 머리말과 남은 자리 막대에만 쓴다. */
+:root {
+  --track: #b93a20; --track-dark: #96290f; --ink: #17212b; --soft: #56636f; --line: #d5dce2;
+  --bg: #edf1f4; --card: #fff; --good: #12683f; --good-bg: #e2f2e9; --bad: #8f2412; --bad-bg: #fbe9e4;
+  color-scheme: light;
+  font-family: Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+main.wrap { padding-bottom: 48px; }
+
+.track { color: #fff; background: repeating-linear-gradient(var(--track) 0 22px, rgb(255 255 255 / .45) 22px 23.5px), var(--track); background-color: var(--track); padding: 26px 0 44px; }
+.track h1 { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.name { width: fit-content; background: var(--track); padding-right: 14px; }
+.track p { font-size: 15px; padding-top: 2px; }
+
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.who { display: grid; gap: 12px; margin-top: -24px; position: relative; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fields.wide-second { grid-template-columns: 1fr 2.2fr; }
+label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; min-width: 0; }
+input { font: inherit; font-weight: 500; font-size: 17px; width: 100%; min-width: 0; height: 48px; padding: 0 12px; color: var(--ink); background: #fff; border: 1px solid #8996a1; border-radius: 8px; font-variant-numeric: tabular-nums; }
+input[aria-invalid='true'] { border-color: var(--bad); }
+.hint { font-size: 14px; color: var(--soft); }
+
+button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid #1c62b9; outline-offset: 2px; }
+.go { background: var(--track); color: #fff; min-width: 84px; }
+.go:hover:enabled { background: var(--track-dark); }
+.go:disabled { background: #e3e8ec; color: var(--soft); }
+.plain { background: #fff; color: var(--ink); border-color: #8996a1; font-weight: 600; }
+.plain:hover:enabled { background: var(--bg); }
+.danger { background: var(--bad); color: #fff; }
+
+h2 { font-size: 18px; margin: 28px 0 10px; }
+.who h2 { margin: 0; }
+.row { display: flex; justify-content: space-between; align-items: end; }
+.row .plain { margin-bottom: 10px; }
+.events { display: grid; gap: 12px; }
+.event { display: grid; gap: 10px; }
+.event-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+h3 { font-size: 18px; line-height: 1.35; min-width: 0; }
+.lane { height: 10px; border-radius: 2px; background: #e3e8ec; overflow: hidden; }
+.lane div { height: 100%; background: linear-gradient(var(--track) 0 4px, rgb(255 255 255 / .7) 4px 5.5px, var(--track) 5.5px); transition: width .4s; }
+.seats { font-variant-numeric: tabular-nums; }
+.seats strong { font-size: 22px; font-weight: 800; }
+.seats span { color: var(--soft); }
+.seats .line { display: block; font-size: 15px; }
+.notice { font-size: 15px; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.notice.good { color: var(--good); background: var(--good-bg); }
+.notice.bad { color: var(--bad); background: var(--bad-bg); }
+.empty { color: var(--soft); }
+
+.mine { border-top: 1px solid var(--line); }
+.mine li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.mine li:last-child { border-bottom: 0; padding-bottom: 0; }
+.mine span { display: block; font-size: 14px; color: var(--soft); }
+.ask { display: flex; gap: 8px; }
+
+.scroll { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--bg); font-size: 14px; }
+tr:last-child td { border-bottom: 0; }
+
+@media (max-width: 360px) { .fields, .fields.wide-second { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .lane div { transition: none; } }
