@@ -17,10 +17,10 @@ const files = new Map();
   }
 })(ROOT, '/');
 
-// 학생 화면(/)과 학생회 화면(/admin)은 같은 index.html이 주소를 보고 나눈다.
+// 화면 주소는 모두 같은 index.html이 받고, 어떤 화면인지는 브라우저가 주소를 보고 나눈다.
+const PAGES = /^\/(|my|admin|e\/\d{1,9})$/;
 function find(pathname) {
-  const page = pathname === '/' || pathname === '/admin';
-  const file = files.get(page ? '/index.html' : pathname);
+  const file = files.get(PAGES.test(pathname) ? '/index.html' : pathname);
   if (!file) return null;
   return {
     body: file.body,

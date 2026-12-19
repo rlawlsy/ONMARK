@@ -7,11 +7,17 @@ const { pool, migrate } = require('./lib/db');
 const cache = require('./lib/cache');
 const events = require('./lib/events');
 const registrations = require('./lib/registrations');
+const stats = require('./lib/stats');
 const files = require('./lib/static');
 
 const PORT = Number(process.env.PORT || 8080);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
-const STATUS = { OK: 200, SOLD_OUT: 409, DUPLICATE: 409, NOT_OPEN: 403, WRONG_PIN: 403, NOT_FOUND: 404, LOCKED: 429 };
+const STATUS = {
+  OK: 200, WAITING: 201, SOLD_OUT: 409, WAIT_FULL: 409, DUPLICATE: 409, ALREADY_WAITING: 409,
+  NOT_OPEN: 403, CLOSED: 403, WRONG_PIN: 403, NOT_FOUND: 404, LOCKED: 429,
+};
+// 상황판 그래프에 세는 결과. 중복·오픈 전처럼 자리와 상관없는 거절은 세지 않는다.
+const COUNTED = { OK: 'ok', SOLD_OUT: 'full', WAIT_FULL: 'full', WAITING: 'full' };
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -53,6 +59,21 @@ function requireAdmin(req) {
   }
 }
 
+// 신청과 대기는 결과를 초 단위로 센다.
+async function apply(req, res, id, action) {
+  const student = await readStudent(req);
+  let r;
+  try { r = await action(id, ...student); } catch (e) { stats.add(`${id}:fail`); throw e; }
+  if (COUNTED[r.result]) stats.add(`${id}:${COUNTED[r.result]}`);
+  send(res, r.result === 'OK' ? 201 : STATUS[r.result], r);
+}
+
+// DB가 멈춰도 상황판은 떠야 하므로 오래 기다리지 않는다.
+const soon = (promise) => Promise.race([
+  promise.then((value) => ({ ok: true, value }), () => ({ ok: false })),
+  new Promise((r) => setTimeout(r, 1500, { ok: false })),
+]);
+
 // [방법, 주소, 처리]. 주소의 (\d+)는 행사 번호로 넘어간다.
 const ROUTES = [
   ['GET', /^\/healthz$/, async (req, res) => send(res, 200, { ok: true, instance: INSTANCE })],
@@ -70,12 +91,15 @@ const ROUTES = [
   // 학생
   ['GET', /^\/api\/events$/, async (req, res) => {
     const r = await events.listEvents();
-    send(res, 200, { events: r.events, now: Date.now() }, { 'x-cache': r.cache });
+    send(res, 200, { events: r.value, now: Date.now() }, { 'x-cache': r.cache });
   }],
-  ['POST', /^\/api\/events\/(\d{1,9})\/register$/, async (req, res, id) => {
-    const result = await registrations.register(id, ...await readStudent(req));
-    send(res, result === 'OK' ? 201 : STATUS[result], { result });
+  ['GET', /^\/api\/events\/(\d{1,9})$/, async (req, res, id) => {
+    const r = await events.getEvent(id);
+    if (!r.value) return send(res, 404, { error: '없는 행사입니다' });
+    send(res, 200, { event: r.value, now: Date.now() }, { 'x-cache': r.cache });
   }],
+  ['POST', /^\/api\/events\/(\d{1,9})\/register$/, (req, res, id) => apply(req, res, id, registrations.register)],
+  ['POST', /^\/api\/events\/(\d{1,9})\/wait$/, (req, res, id) => apply(req, res, id, registrations.joinWaitlist)],
   ['POST', /^\/api\/events\/(\d{1,9})\/cancel$/, async (req, res, id) => {
     const r = await registrations.cancel(id, ...await readStudent(req));
     send(res, STATUS[r.result], r);
@@ -92,8 +116,29 @@ const ROUTES = [
   }],
   ['POST', /^\/api\/admin\/events$/, async (req, res) => {
     requireAdmin(req);
-    const r = await events.createEvent(await readBody(req));
-    send(res, r.error ? 400 : 201, r);
+    const { status, ...r } = await events.createEvent(await readBody(req));
+    send(res, status, r);
+  }],
+  ['PUT', /^\/api\/admin\/events\/(\d{1,9})$/, async (req, res, id) => {
+    requireAdmin(req);
+    const { status, ...r } = await events.updateEvent(id, await readBody(req));
+    send(res, status, r);
+  }],
+  ['DELETE', /^\/api\/admin\/events\/(\d{1,9})$/, async (req, res, id) => {
+    requireAdmin(req);
+    const { status, ...r } = await events.removeEvent(id);
+    send(res, status, r);
+  }],
+  ['POST', /^\/api\/admin\/events\/(\d{1,9})\/close$/, async (req, res, id) => {
+    requireAdmin(req);
+    const { status, ...r } = await events.setClosed(id, (await readBody(req)).closed !== false);
+    send(res, status, r);
+  }],
+  ['GET', /^\/api\/admin\/events\/(\d{1,9})\/live$/, async (req, res, id) => {
+    requireAdmin(req);
+    const [db, live] = await Promise.all([soon(events.getEventFresh(id)), stats.live(id)]);
+    if (db.ok && !db.value) return send(res, 404, { error: '없는 행사입니다' });
+    send(res, 200, { now: Date.now(), dbOk: db.ok, event: db.value || null, ...live });
   }],
   ['GET', /^\/api\/admin\/events\/(\d{1,9})\/registrations$/, async (req, res, id) => {
     requireAdmin(req);
@@ -113,7 +158,9 @@ const server = http.createServer(async (req, res) => {
   try {
     for (const [method, pattern, handle] of ROUTES) {
       const m = req.method === method && pathname.match(pattern);
-      if (m) return await handle(req, res, Number(m[1]));
+      if (!m) continue;
+      if (pathname.startsWith('/api/events') || pathname === '/api/my') stats.add('all');
+      return await handle(req, res, Number(m[1]));
     }
     const file = req.method === 'GET' && files.find(pathname);
     if (file) return send(res, 200, file.body, file.headers);

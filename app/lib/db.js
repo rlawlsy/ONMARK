@@ -29,7 +29,18 @@ async function migrate() {
       id BIGSERIAL PRIMARY KEY, event_id INT NOT NULL REFERENCES events(id),
       student_id TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       UNIQUE (event_id, student_id))`);
-    await c.query('ALTER TABLE registrations ADD COLUMN IF NOT EXISTS pin_hash TEXT');
+    await c.query('ALTER TABLE registrations ADD COLUMN IF NOT EXISTS pin_hash TEXT, ADD COLUMN IF NOT EXISTS ticket_no INT');
+    await c.query('CREATE INDEX IF NOT EXISTS registrations_student ON registrations (student_id)');
+    await c.query(`ALTER TABLE events
+      ADD COLUMN IF NOT EXISTS place TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS held_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS wait_limit INT NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS issued INT NOT NULL DEFAULT 0`);
+    await c.query(`CREATE TABLE IF NOT EXISTS waitlist (
+      id BIGSERIAL PRIMARY KEY, event_id INT NOT NULL REFERENCES events(id),
+      student_id TEXT NOT NULL, pin_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE (event_id, student_id))`);
+    await c.query('CREATE INDEX IF NOT EXISTS waitlist_order ON waitlist (event_id, id)');
+    await c.query('CREATE INDEX IF NOT EXISTS waitlist_student ON waitlist (student_id)');
     await c.query(`CREATE TABLE IF NOT EXISTS pin_attempts (
       student_id TEXT PRIMARY KEY, fails INT NOT NULL, window_start TIMESTAMPTZ NOT NULL)`);
     const { rows } = await c.query('SELECT count(*)::int AS n FROM events');
@@ -44,4 +55,18 @@ async function migrate() {
   }
 }
 
-module.exports = { pool, migrate };
+// 중간에 오류가 나면 모두 되돌린다.
+async function transaction(work) {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const r = await work(c);
+    await c.query('COMMIT');
+    return r;
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { c.release(); }
+}
+
+module.exports = { pool, migrate, transaction };

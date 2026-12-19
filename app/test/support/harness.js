@@ -78,8 +78,8 @@ async function setup(fileNo) {
         DB_HOST: '127.0.0.1', DB_PORT: String(dbProxy.port), DB_USER: PG.user, DB_PASSWORD: PG.password,
         DB_NAME: dbName, DB_SSL: 'false', REDIS_URL: `redis://127.0.0.1:${redisProxy.port}/${redisDb}`,
         // 정확성을 보는 테스트라, 시험 PC의 DB가 잠깐 느려도 연결 대기에서 끊기지 않게 한다.
-        // 앱 6개가 동시에 뜨므로 DB 최대 연결 수(기본 100)를 넘지 않게 앱마다 8개만 연다.
-        ADMIN_TOKEN: 'test-token', DB_CONNECT_TIMEOUT_MS: '15000', DB_POOL: '8',
+        // 앱 12개가 동시에 뜨므로 DB 최대 연결 수(기본 100)를 넘지 않게 앱마다 5개만 연다.
+        ADMIN_TOKEN: 'test-token', DB_CONNECT_TIMEOUT_MS: '15000', DB_POOL: '5',
         PIN_SECRET: 'test-pin-secret-not-real', SEED_SAMPLE: 'false', ...env,
       },
       stdio: ['ignore', process.env.TEST_APP_LOG ? 'inherit' : 'ignore', 'inherit'],
@@ -95,23 +95,24 @@ async function setup(fileNo) {
     };
     await until(ready, 15_000, '앱이 뜨지 않음');
     return {
-      base, ready,
+      base, ready, child,
       register: (eventId, studentId, pin = '1234') => post(base, `/api/events/${eventId}/register`, { studentId, pin }),
       cancel: (eventId, studentId, pin = '1234') => post(base, `/api/events/${eventId}/cancel`, { studentId, pin }),
       mine: (studentId, pin = '1234') => post(base, '/api/my', { studentId, pin }),
-      admin: async (path, body) => {
+      wait: (eventId, studentId, pin = '1234') => post(base, `/api/events/${eventId}/wait`, { studentId, pin }),
+      admin: async (path, body, method = body ? 'POST' : 'GET') => {
         const r = await fetch(`${base}/api/admin${path}`, {
-          method: body ? 'POST' : 'GET', headers: { 'x-admin-token': 'test-token' }, body: body && JSON.stringify(body) });
+          method, headers: { 'x-admin-token': 'test-token' }, body: body && JSON.stringify(body) });
         return { status: r.status, body: await r.json() };
       },
     };
   }
 
   // 행사를 하나 만든다. opensInMs가 양수면 그만큼 뒤에 열린다.
-  async function createEvent(capacity, opensInMs = -1000) {
+  async function createEvent(capacity, opensInMs = -1000, waitLimit = 0) {
     const { rows } = await db.query(
-      `INSERT INTO events (title, capacity, remaining, opens_at)
-       VALUES ('시험 행사', $1, $1, now() + $2 * interval '1 millisecond') RETURNING id`, [capacity, opensInMs]);
+      `INSERT INTO events (title, capacity, remaining, opens_at, wait_limit)
+       VALUES ('시험 행사', $1, $1, now() + $2 * interval '1 millisecond', $3) RETURNING id`, [capacity, opensInMs, waitLimit]);
     return rows[0].id;
   }
 
@@ -125,7 +126,7 @@ async function setup(fileNo) {
 
   async function close() {
     await Promise.all(children.map((c) => new Promise((r) => {
-      if (c.exitCode !== null) return r();
+      if (c.exitCode !== null || c.signalCode) return r(); // 시험 중에 이미 죽은 서버
       c.once('exit', r);
       c.kill('SIGKILL');
     })));

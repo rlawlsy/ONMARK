@@ -21,7 +21,7 @@ test('비밀번호가 맞는 신청만 보이고, 비밀번호는 그대로 저�
   await app.register(e2, sid(1), '2222');
   const r = await app.mine(sid(1), '1111');
   assert.deepEqual(r.body.registrations.map((x) => x.eventId), [e1]);
-  assert.deepEqual(Object.keys(r.body.registrations[0]).sort(), ['createdAt', 'eventId', 'title']);
+  assert.deepEqual(Object.keys(r.body.registrations[0]).sort(), ['createdAt', 'eventId', 'heldAt', 'place', 'position', 'status', 'ticketNo', 'title']);
   assert.deepEqual((await app.mine(sid(1), '9999')).body, { result: 'WRONG_PIN' });
   const { rows } = await env.db.query('SELECT pin_hash FROM registrations WHERE student_id=$1', [sid(1)]);
   for (const { pin_hash: h } of rows) assert.match(h, /^[0-9a-f]{64}$/);
