@@ -19,7 +19,7 @@
 |---|---|---|---|
 | Terraform CLI | 1.17.3 | BUSL-1.1 (사용만 함) | https://github.com/hashicorp/terraform |
 | hashicorp/aws provider | ~> 6.0 (`.terraform.lock.hcl`에 고정) | MPL-2.0 | https://github.com/hashicorp/terraform-provider-aws |
-| hashicorp/random provider | ~> 3.6 | MPL-2.0 | https://github.com/hashicorp/terraform-provider-random |
+| hashicorp/random provider | ~> 3.7 | MPL-2.0 | https://github.com/hashicorp/terraform-provider-random |
 
 ## 검사·시험 도구 (실행만 하고 배포물에 포함하지 않음)
 | 이름 | 버전 | 라이선스 | 출처 |
@@ -32,7 +32,9 @@
 | Conftest / OPA | 0.71.1 | Apache-2.0 | https://github.com/open-policy-agent/conftest |
 | Gitleaks | 8.30.1 | MIT | https://github.com/gitleaks/gitleaks |
 | Grafana k6 | 2.4.0 | AGPL-3.0 | https://github.com/grafana/k6 |
-| GitHub Actions: checkout, setup-terraform, trivy-action | v4, v3, 0.33.1 | MIT, MPL-2.0, Apache-2.0 | GitHub Marketplace |
+| GitHub Actions: checkout, setup-node, upload-artifact, download-artifact, configure-aws-credentials | v7.0.1, v7.2.0, v7.0.2, v8.0.2, v6.3.3(커밋으로 고정) | MIT | https://github.com/actions , https://github.com/aws-actions |
+| GitHub Actions: setup-terraform | v4.0.1(커밋으로 고정) | MPL-2.0 | https://github.com/hashicorp/setup-terraform |
+| jmespath(배포 스크립트 시험에만) | 1.1.0 | MIT | https://github.com/jmespath/jmespath.py |
 | Mermaid (리포트 PDF 도식 렌더링) | 11 | MIT | https://github.com/mermaid-js/mermaid |
 
 **AGPL-3.0(k6) 확인**: k6는 공식 Docker 이미지를 그대로 실행해 부하만 만들었고, 수정하거나 재배포하거나 네트워크 서비스로 제공하지 않았으므로 소스 공개 의무가 생기지 않습니다. 시험 스크립트(`tests/*.js`)는 직접 작성했습니다.

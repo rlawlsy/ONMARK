@@ -4,7 +4,7 @@ data "aws_elb_service_account" "main" {}
 
 resource "aws_s3_bucket" "alb_logs" {
   bucket_prefix = "${local.name}-alb-logs-"
-  force_destroy = true # 과제 환경: destroy 후 재생성을 위해
+  force_destroy = true # 시험할 때만 켜고 지우므로 로그도 함께 지운다
 }
 
 resource "aws_s3_bucket_public_access_block" "alb_logs" {
@@ -87,14 +87,13 @@ resource "aws_s3_bucket_policy" "alb_logs" {
 }
 
 # ---------- ALB ----------
-# 공개 서비스라 인터넷용 ALB가 필요하다.
-#trivy:ignore:AWS-0053
+# 인터넷에 내놓지 않는다. 앱 서브넷 안에 있고 CloudFront만 들어온다(cdn.tf).
 resource "aws_lb" "main" {
   name                       = "${local.name}-alb"
   load_balancer_type         = "application"
-  internal                   = false
+  internal                   = true
   security_groups            = [aws_security_group.alb.id]
-  subnets                    = aws_subnet.public[*].id
+  subnets                    = aws_subnet.app[*].id
   drop_invalid_header_fields = true
   idle_timeout               = 60
 
@@ -112,6 +111,7 @@ resource "aws_lb_target_group" "app" {
   port                 = 8080
   protocol             = "HTTP"
   vpc_id               = aws_vpc.main.id
+  target_type          = "ip" # 컨테이너마다 IP가 따로 있다
   deregistration_delay = var.deregistration_delay
 
   health_check {
@@ -124,7 +124,7 @@ resource "aws_lb_target_group" "app" {
   }
 }
 
-# 도메인·인증서가 없어 HTTP만 연다(트레이드오프는 리포트 참고).
+# https는 CloudFront가 맡는다. CloudFront에서 여기까지는 AWS 안쪽 통로라 HTTP로 받는다.
 #trivy:ignore:AWS-0054
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.main.arn

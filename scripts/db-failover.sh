@@ -5,14 +5,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 LABEL=${1:-run}
 OUT=tmp/db-$LABEL; mkdir -p "$OUT"
-BASE=$(terraform -chdir=terraform output -raw alb_url)
+BASE=$(terraform -chdir=terraform output -raw service_url)
 DB=$(terraform -chdir=terraform output -raw db_identifier)
 aws rds describe-db-instances --db-instance-identifier "$DB" \
   --query 'DBInstances[0].[AvailabilityZone,SecondaryAvailabilityZone]' --output text | tee "$OUT/az-before.txt"
 
 ROOT=$(pwd -W 2>/dev/null || pwd)
-MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/w" -w /w grafana/k6:latest run -q \
-  -e BASE="$BASE" -e RATE=10 -e DUR=${DUR:-5m} -e PATHS=register --out "csv=/w/$OUT/k6.csv" \
+MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/w" -w /w grafana/k6:2.4.0 run -q \
+  -e BASE="$BASE" -e RATE=10 -e DUR="${DUR:-5m}" -e PATHS=register --out "csv=/w/$OUT/k6.csv" \
   --summary-export "/w/$OUT/summary.json" tests/steady.js > "$OUT/k6.log" 2>&1 &
 K6=$!
 sleep 45

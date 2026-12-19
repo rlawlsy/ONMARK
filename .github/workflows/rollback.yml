@@ -1,0 +1,36 @@
+# 손으로 되돌리기: Actions 화면에서 예전 커밋 번호를 넣으면 그때 이미지로 바꾼다. 새로 빌드하지 않는다.
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 되돌릴 커밋 번호(40자)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+          mask-aws-account-id: true
+      - run: scripts/deploy.sh "$COMMIT"
+        env:
+          COMMIT: ${{ inputs.commit }}

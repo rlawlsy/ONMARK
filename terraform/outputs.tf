@@ -1,11 +1,11 @@
-output "alb_url" {
-  description = "서비스 주소"
-  value       = "http://${aws_lb.main.dns_name}"
+output "service_url" {
+  description = "서비스 주소(https)"
+  value       = "https://${aws_cloudfront_distribution.main.domain_name}"
 }
 
-output "asg_name" {
-  description = "앱 서버 ASG 이름"
-  value       = aws_autoscaling_group.app.name
+output "ecs_service" {
+  description = "ECS 서비스 이름(클러스터 이름과 같다)"
+  value       = aws_ecs_service.app.name
 }
 
 output "target_group_arn" {
@@ -25,7 +25,7 @@ output "redis_group_id" {
 
 output "admin_secret_arn" {
   description = "관리자 토큰 시크릿 ARN(값이 아니라 위치만)"
-  value       = aws_secretsmanager_secret.admin_token.arn
+  value       = aws_secretsmanager_secret.app["admin-token"].arn
 }
 
 output "alb_logs_bucket" {

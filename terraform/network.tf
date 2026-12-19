@@ -30,7 +30,7 @@ resource "aws_internet_gateway" "main" {
   tags   = { Name = "${local.name}-igw" }
 }
 
-# 공개 서브넷: ALB와 NAT만 둔다. 인스턴스에 공인 IP를 자동으로 주지 않는다.
+# 공개 서브넷: NAT만 둔다.
 resource "aws_subnet" "public" {
   count                   = var.az_count
   vpc_id                  = aws_vpc.main.id
@@ -85,7 +85,7 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# 앱 서브넷: NAT로만 밖에 나간다(패키지 설치, AWS API).
+# 앱 서브넷(ALB와 컨테이너): NAT로만 밖에 나간다(이미지 받기, 비밀값, 로그).
 resource "aws_route_table" "app" {
   count  = var.az_count
   vpc_id = aws_vpc.main.id
@@ -114,7 +114,7 @@ resource "aws_route_table_association" "data" {
   route_table_id = aws_route_table.data.id
 }
 
-# VPC 흐름 로그: 비정상 외부 통신(S4)을 찾는 근거.
+# VPC 흐름 로그: 앱이 엉뚱한 곳으로 나가려 했는지 찾는 근거.
 resource "aws_cloudwatch_log_group" "flow" {
   name              = "/${local.name}/vpc-flow"
   retention_in_days = var.log_retention_days

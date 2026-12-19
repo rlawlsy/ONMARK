@@ -12,6 +12,8 @@ crash.log
 # secrets
 .env
 *.pem
+# AWS가 공개한 RDS 루트 인증서라 비밀이 아니다
+!app/certs/*.pem
 *.key
 # node
 node_modules/

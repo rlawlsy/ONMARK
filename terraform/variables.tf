@@ -33,45 +33,71 @@ variable "az_count" {
   }
 }
 
-variable "allowed_http_cidrs" {
-  description = "ALB 80 포트에 접근할 수 있는 CIDR 목록"
-  type        = list(string)
-  default     = ["0.0.0.0/0"]
-}
-
 variable "nat_per_az" {
   description = "true면 AZ마다 NAT 게이트웨이(가용성↑, 비용↑). false면 1개(비용 우선)"
   type        = bool
   default     = false
 }
 
-# ---------- 앱 서버 ----------
-variable "instance_type" {
-  description = "앱 서버 인스턴스 타입(정책: t3/t4g의 micro~medium만 허용)"
+# ---------- 앱 컨테이너 ----------
+variable "image_tag" {
+  description = "처음 켤 때 쓸 이미지(커밋 번호 40자). 그 뒤의 버전은 scripts/deploy.sh가 바꾼다"
   type        = string
-  default     = "t3.small"
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{40}$", var.image_tag))
+    error_message = "image_tag는 커밋 번호 40자여야 합니다(latest처럼 바뀌는 이름은 쓰지 않습니다)."
+  }
 }
 
-variable "asg_min" {
-  description = "ASG 최소 대수"
+variable "task_cpu" {
+  description = "컨테이너 하나의 CPU(1024 = 1 vCPU, 정책 상한 1024)"
+  type        = number
+  default     = 512
+}
+
+variable "task_memory" {
+  description = "컨테이너 하나의 메모리(MiB, 정책 상한 2048)"
+  type        = number
+  default     = 1024
+}
+
+variable "task_min" {
+  description = "항상 켜 두는 컨테이너 수. 큰 오픈 전에는 미리 올린다"
   type        = number
   default     = 2
+
+  validation {
+    condition     = var.task_min >= 2
+    error_message = "하나가 멈춰도 서비스가 이어지도록 2 이상이어야 합니다."
+  }
 }
 
-variable "asg_desired" {
-  description = "ASG 희망 대수"
-  type        = number
-  default     = 2
-}
-
-variable "asg_max" {
-  description = "ASG 최대 대수"
+variable "task_max" {
+  description = "자동 확장으로 늘어나는 최대 컨테이너 수"
   type        = number
   default     = 4
+
+  validation {
+    condition     = var.task_max >= var.task_min
+    error_message = "task_max는 task_min 이상이어야 합니다."
+  }
+}
+
+variable "db_pool" {
+  description = "컨테이너 하나가 여는 최대 DB 연결 수. 배포 중에는 컨테이너가 두 배가 되므로 task_max x 2 x db_pool이 DB 한도를 넘지 않게 한다"
+  type        = number
+  default     = 10
+}
+
+variable "chaos_exec" {
+  description = "장애 시험 때만 true. 컨테이너 안에서 명령을 실행할 수 있게 하고, 대신 읽기 전용 설정이 풀린다"
+  type        = bool
+  default     = false
 }
 
 variable "cpu_target" {
-  description = "ASG 목표 추적 CPU 사용률(%)"
+  description = "이 CPU 사용률(%)을 넘으면 컨테이너를 늘린다"
   type        = number
   default     = 50
 }
@@ -88,7 +114,7 @@ variable "redis_gate" {
   default     = true
 }
 
-# ---------- 헬스 체크(S1 시나리오에서 조정) ----------
+# ---------- 헬스 체크 ----------
 variable "hc_interval" {
   description = "ALB 헬스 체크 간격(초)"
   type        = number
@@ -139,7 +165,7 @@ variable "db_backup_retention_days" {
 }
 
 variable "db_deletion_protection" {
-  description = "RDS 삭제 보호(운영은 true, 과제는 destroy 재현을 위해 false)"
+  description = "RDS 삭제 보호(계속 운영할 때는 true)"
   type        = bool
   default     = false
 }
@@ -169,21 +195,9 @@ variable "log_retention_days" {
   default     = 30
 }
 
-# ---------- S4 시나리오 재현용(기본값은 안전한 쪽) ----------
-variable "insecure_token_in_user_data" {
-  description = "S4 재현용: true면 관리자 토큰을 user_data에 평문으로 넣는다(사고 전 상태)"
-  type        = bool
-  default     = false
-}
-
-variable "insecure_open_egress" {
-  description = "S4 재현용: true면 앱 서버 아웃바운드를 전부 연다(사고 전 상태)"
-  type        = bool
-  default     = false
-}
-
-variable "admin_token_version" {
-  description = "관리자 토큰 버전. 값을 바꾸면 토큰이 새로 발급된다(유출 시 교체)"
-  type        = number
-  default     = 1
+# ---------- 비밀값 ----------
+variable "secret_versions" {
+  description = "번호를 올리면 그 비밀값을 새로 만든다. 바꾼 뒤에는 scripts/deploy.sh로 컨테이너를 다시 띄워야 적용된다. pin을 바꾸면 지금까지의 신청 비밀번호가 모두 무효가 된다"
+  type        = map(number)
+  default     = { db = 1, "admin-token" = 1, pin = 1 }
 }

@@ -25,8 +25,7 @@ def query(service, filters):
 
 
 ITEMS = {
-    "ec2_t3_small_hr": ("AmazonEC2", {"instanceType": "t3.small", "regionCode": REGION, "operatingSystem": "Linux",
-                                      "tenancy": "Shared", "preInstalledSw": "NA", "capacitystatus": "Used"}),
+    "fargate": ("AmazonECS", {"regionCode": REGION, "productFamily": "Compute"}),
     "rds_t4g_micro_multiaz_hr": ("AmazonRDS", {"instanceType": "db.t4g.micro", "regionCode": REGION,
                                                "databaseEngine": "PostgreSQL", "deploymentOption": "Multi-AZ"}),
     "rds_t4g_micro_single_hr": ("AmazonRDS", {"instanceType": "db.t4g.micro", "regionCode": REGION,
@@ -37,7 +36,6 @@ ITEMS = {
                                                  "cacheEngine": "Redis"}),
     "alb": ("AWSELB", {"regionCode": REGION, "productFamily": "Load Balancer-Application"}),
     "nat": ("AmazonEC2", {"regionCode": REGION, "productFamily": "NAT Gateway"}),
-    "ebs_gp3_gbmo": ("AmazonEC2", {"regionCode": REGION, "volumeApiName": "gp3", "productFamily": "Storage"}),
 }
 
 result = {}

@@ -17,7 +17,7 @@ locals {
   tg_dim  = { LoadBalancer = aws_lb.main.arn_suffix, TargetGroup = aws_lb_target_group.app.arn_suffix }
 }
 
-# SLI 1 — 가용성: 5xx 비율. 1분 동안 1% 넘으면 경보.
+# SLI 1 — 가용성: 5xx 비율. 1%를 2분 넘기면 경보. 배포 중이면 이 경보가 이전 버전으로 되돌린다(ecs.tf).
 resource "aws_cloudwatch_metric_alarm" "alb_5xx_rate" {
   alarm_name          = "${local.name}-alb-5xx-rate"
   alarm_description   = "ALB 5xx 비율 > 1% (SLO 99.9% 위협)"
@@ -84,7 +84,7 @@ resource "aws_cloudwatch_metric_alarm" "latency_p95" {
 
 resource "aws_cloudwatch_metric_alarm" "unhealthy_hosts" {
   alarm_name          = "${local.name}-unhealthy-hosts"
-  alarm_description   = "비정상 타깃이 1대 이상"
+  alarm_description   = "비정상 컨테이너가 1개 이상"
   namespace           = "AWS/ApplicationELB"
   metric_name         = "UnHealthyHostCount"
   dimensions          = local.tg_dim
@@ -112,7 +112,7 @@ resource "aws_cloudwatch_metric_alarm" "db_cpu" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
 
-# S4: 앱 서브넷에서 443이 아닌 포트로 밖에 나가려다 막힌 기록(REJECT)을 센다.
+# 앱 서브넷에서 443이 아닌 포트로 밖에 나가려다 막힌 기록(REJECT)을 센다.
 resource "aws_cloudwatch_log_metric_filter" "egress_reject" {
   name           = "${local.name}-app-egress-reject"
   log_group_name = aws_cloudwatch_log_group.flow.name
@@ -178,9 +178,9 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 12, y = 6, width = 12, height = 6
         properties = {
-          title = "CPU: 앱(ASG)·RDS·Redis", region = var.region, stat = "Average", period = 60
+          title = "CPU: 앱·RDS·Redis", region = var.region, stat = "Average", period = 60
           metrics = [
-            ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", aws_autoscaling_group.app.name],
+            ["AWS/ECS", "CPUUtilization", "ClusterName", aws_ecs_cluster.main.name, "ServiceName", aws_ecs_service.app.name],
             ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", aws_db_instance.main.identifier],
             ["AWS/ElastiCache", "EngineCPUUtilization", "ReplicationGroupId", aws_elasticache_replication_group.main.id],
           ]
@@ -190,7 +190,7 @@ resource "aws_cloudwatch_dashboard" "main" {
   })
 }
 
-# 예산 알림: 외부 클라우드 요금은 본인 부담이므로 먼저 건다.
+# 예산 알림
 resource "aws_budgets_budget" "monthly" {
   count        = var.alert_email == "" ? 0 : 1
   name         = "${local.name}-monthly"

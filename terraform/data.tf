@@ -30,9 +30,10 @@ resource "aws_db_instance" "main" {
   engine_version = "16"
   instance_class = var.db_instance_class
 
-  db_name                     = "onmark"
-  username                    = "onmark_admin"
-  manage_master_user_password = true
+  db_name             = "onmark"
+  username            = "onmark_admin"
+  password_wo         = ephemeral.aws_secretsmanager_secret_version.db.secret_string
+  password_wo_version = var.secret_versions["db"]
 
   allocated_storage = 20
   storage_type      = "gp3"
@@ -53,7 +54,7 @@ resource "aws_db_instance" "main" {
   iam_database_authentication_enabled = true
   auto_minor_version_upgrade          = true
 
-  # 과제 환경: destroy 후 재생성을 위해 삭제 보호와 최종 스냅샷을 끈다(운영에서는 켠다).
+  # 시험할 때만 켜고 지우므로 삭제 보호와 최종 스냅샷을 끈다. 계속 운영할 때는 켠다.
   #trivy:ignore:AWS-0177
   deletion_protection = var.db_deletion_protection
   skip_final_snapshot = true

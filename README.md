@@ -12,18 +12,44 @@
 - **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md)
 
 ## 무엇을 만들었나
-단과대학 학생회 행사(체육대회 리그, 축제 부스, 봉사활동)의 **선착순 신청**을 받는 서비스입니다. 오픈 순간 몰리는 요청을 견디고(1순위 **성능·확장**), 서버나 DB가 죽어도 신청이 이어지게(2순위 **가용성**) 설계했습니다. 인프라 전체(71개 자원)를 Terraform으로 AWS(ap-southeast-2)에 배포합니다.
+단과대학 학생회 행사(체육대회 리그, 축제 부스, 봉사활동)의 **선착순 신청**을 받는 서비스입니다. 오픈 순간 몰리는 요청을 견디고(1순위 **성능·확장**), 컨테이너나 DB가 죽어도 신청이 이어지게(2순위 **가용성**) 설계했습니다. 인프라는 전부 Terraform으로 만들고 AWS 시드니(ap-southeast-2)에 배포합니다.
 
 ```mermaid
 flowchart LR
-  U[학생] -->|HTTP| ALB[ALB<br/>2 AZ]
-  ALB --> A1[EC2 앱 AZ-a] & A2[EC2 앱 AZ-b]
-  A1 & A2 -->|TLS| R[(ElastiCache Redis<br/>주+복제본)]
-  A1 & A2 -->|TLS| D[(RDS PostgreSQL<br/>Multi-AZ)]
+  U[학생] -->|https| CF[CloudFront<br/>화면 파일은 서울에서]
+  subgraph VPC["VPC · 2 AZ · 인터넷에 열린 포트 없음"]
+    ALB[내부 ALB] --> A1[앱 컨테이너 AZ-a] & A2[앱 컨테이너 AZ-b]
+    A1 & A2 -->|TLS| R[(ElastiCache Redis<br/>주+복제본)]
+    A1 & A2 -->|TLS| D[(RDS PostgreSQL<br/>Multi-AZ)]
+  end
+  CF -->|VPC origin| ALB
   SM[Secrets Manager] -.-> A1 & A2
-  CW[CloudWatch 경보·대시보드<br/>VPC 흐름 로그] -.-> SNS[이메일]
+  GH[GitHub Actions<br/>검사 → 배포] --> ECR[(ECR 이미지)] -.-> A1 & A2
 ```
-공개 / 앱 / 데이터 3계층 서브넷 × 2 AZ, 보안 그룹 체인(ALB → 앱 → DB·Redis), SSH 없음(SSM), IMDSv2, 저장·전송 암호화.
+
+앱은 ECS Fargate에서 읽기 전용 컨테이너로 돌고, 보안 그룹은 CloudFront → ALB → 앱 → DB·Redis로 바로 앞 계층만 받습니다. 저장·전송 구간을 암호화하고, 비밀값은 Terraform 상태 파일에도 남지 않습니다.
+
+## 배포와 되돌리기
+```mermaid
+flowchart LR
+  P[main에 push] --> I[이미지 만들기] --> T[그 이미지 안에서 테스트<br/>취약점 검사] --> E[ECR에 올리기] --> N[새 컨테이너 켜기] --> H{정상?}
+  H -->|예| O[옛 컨테이너 내리기]
+  H -->|아니요| B[이전 버전으로 자동 되돌리기]
+```
+- 시험한 이미지를 다시 만들지 않고 **그대로** 올립니다. 이미지 이름은 커밋 번호이고 덮어쓸 수 없습니다.
+- 새 컨테이너가 정상으로 확인된 뒤에 옛것을 내려, 배포 중에도 2개 이상이 요청을 받습니다.
+- 새 버전이 켜지지 않거나, 켜진 뒤 오류(5xx)가 1%를 넘으면 이전 버전으로 자동으로 돌아갑니다. 손으로 되돌릴 때는 Actions의 `rollback`에 예전 커밋 번호를 넣습니다.
+- GitHub에는 AWS 키가 없습니다. main 브랜치의 실행만 OIDC로 잠깐 쓰는 권한을 받고, 그 권한으로는 이미지 올리기와 이 서비스의 버전 바꾸기만 할 수 있습니다.
+
+## 1차 과제에서 바꾼 것
+| | 1차(EC2) | 지금(ECS Fargate) | 이유 |
+|---|---|---|---|
+| 새 버전 올리기 | 서버가 켜질 때 `server.js` 한 파일을 받아 설치 | 시험까지 끝낸 이미지를 그대로 실행 | 시험한 것과 배포한 것이 같다 |
+| 서버 관리 | OS 업데이트, 접속 권한을 직접 관리 | 관리할 서버가 없다 | 개인이 운영할 일을 줄인다 |
+| 주소 | http, 인터넷에 열린 ALB | https, ALB는 내부에만 | 비밀번호가 평문으로 오가지 않는다 |
+| DB 비밀번호 | RDS가 7일마다 바꿈 | 직접 바꿀 때만 바뀜 | 실행 중인 앱이 옛 비밀번호로 끊기지 않는다 |
+
+쿠버네티스는 쓰지 않았습니다. 컨테이너 한 종류를 2~4개 돌리는 서비스라, 클러스터를 따로 운영하고 그 요금을 내는 만큼의 이득이 없습니다.
 
 ## 기능
 | 신청 직전 | 매진 뒤 대기 | 오픈 상황판 |
@@ -35,7 +61,9 @@ flowchart LR
 - **학생회**: 행사 만들기·수정·마감·삭제, 명단 CSV. 신청한 사람보다 정원을 줄이거나 신청자가 있는 행사를 지울 수는 없습니다.
 - **오픈 상황판**: 초마다 신청됨·자리 없음·오류 건수와 서버별 상태를 1초 간격으로 보여 줍니다. 서버, DB, Redis 중 하나가 멈춰도 뜨고 무엇이 멈췄는지 표시합니다.
 
-## 주요 수치
+## 주요 수치(1차 결과)
+과제 때 EC2 구성([`5b39776`](https://github.com/rlawlsy/seonchak-infra/tree/5b39776))으로 잰 값입니다. 지금 구성은 다시 재서 나란히 적을 예정입니다.
+
 | 항목 | 결과 |
 |---|---|
 | 부하 | 피크 1,000 RPS(목표 300의 3.3배)에서 오류 0 %, 체감 p95 222 ms(대부분 서울↔시드니 왕복), 서버 p95 3.1 ms |
@@ -51,27 +79,37 @@ flowchart LR
 ```
 ├─ app/          # 신청 서버(Node.js, pg, redis): server.js, lib/, test/
 │  └─ web/       # 학생·학생회 화면(React, TypeScript), test/(Chrome 화면 테스트)
-├─ terraform/    # 인프라 코드, policy/(Conftest), templates/user_data
-├─ tests/        # k6 부하·고정 부하 스크립트
-├─ scripts/      # plan 정책 검사, 장애 주입(S1·S4), DB 페일오버, PITR 훈련, 집계
-├─ scenarios/    # S1, S4 기록(타임라인·전후 수치·포스트모템)
+├─ terraform/    # 인프라 코드, policy/(Conftest), bootstrap/(이미지 저장소와 배포 권한, 계속 유지)
+├─ tests/        # k6 부하 스크립트, 배포 스크립트 모의 시험
+├─ scripts/      # 배포, plan 정책 검사, DB 페일오버, PITR 훈련, 집계
+├─ scenarios/    # 1차 과제의 장애 기록 S1, S4(타임라인·전후 수치·포스트모템)
 ├─ evidence/     # 정적 분석·정책·지표 그래프·가용성·비용·재현 근거
-└─ .github/workflows/iac-check.yml   # fmt·validate·tflint·trivy·conftest·앱과 화면 테스트·gitleaks
+└─ .github/workflows/   # iac-check(검사 → 배포), rollback(손으로 되돌리기)
 ```
 
 ## 실행 방법
-준비: Terraform ≥ 1.6, AWS CLI(자격 증명), Docker(검사 도구·k6).
+준비: Terraform ≥ 1.11, AWS CLI(자격 증명), Docker(검사 도구·k6).
 ```bash
-cd terraform
+# 1. 처음 한 번: 이미지 저장소와 GitHub 배포 권한
+cd terraform/bootstrap
+terraform init && terraform plan -out=tfplan    # 확인한 뒤
+terraform apply tfplan
+# 출력된 deploy_role_arn을 저장소 비밀값 AWS_DEPLOY_ROLE_ARN에, 변수 DEPLOY_ENABLED에 true를 넣고
+# main에 push하면 이미지가 올라간다(서비스가 꺼져 있으면 이미지만 올리고 끝난다)
+
+# 2. 서비스 켜기
+cd ..
 cp terraform.tfvars.example terraform.tfvars    # 실제 값은 이 파일에만(커밋 안 됨)
 terraform init
 ../scripts/plan-check.sh                        # plan → JSON → Conftest 정책 검사
 terraform apply tfplan                          # plan을 사람이 확인한 뒤
-terraform output alb_url                        # 서비스 주소
-# 시험
-../scripts/k6.sh tests/rush.js run1 -e BASE=$(terraform output -raw alb_url) -e PEAK=300
-# 정리
-terraform destroy
+terraform output service_url                    # 서비스 주소
+
+# 3. 시험
+../scripts/k6.sh tests/rush.js run1 -e BASE=$(terraform output -raw service_url) -e PEAK=300
+
+# 4. 끄기(bootstrap은 남겨 둔다)
+../scripts/plan-check.sh -destroy && terraform apply tfplan
 ```
 앱 테스트는 진짜 PostgreSQL·Redis에 붙여 돌립니다. DB 장애는 앱과 DB 사이의 연결을 끊어 만듭니다.
 ```bash
@@ -86,9 +124,9 @@ docker exec onmark-test-pg createdb -U postgres onmark
 cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PASSWORD=test DB_SSL=false \
   REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin npm start
 ```
-> **AWS 배포 상태**: `terraform/`은 아직 `server.js` 한 파일만 서버에 올립니다. 화면과 `lib/`가 생긴 지금 버전은 컨테이너 배포로 바꾼 뒤 올릴 수 있습니다. 위 "주요 수치"는 바꾸기 전 버전([`5b39776`](https://github.com/rlawlsy/seonchak-infra/tree/5b39776))으로 잰 값입니다.
+> **AWS 배포 상태**: 위 구성은 코드와 로컬 검사까지 끝났고 AWS에는 아직 올리지 않았습니다.
 
-시나리오 재현은 `scenarios/*/README.md`를 보세요. "개선 전" 상태는 `scripts/vars-before.txt`의 변수로 만듭니다.
+`scenarios/`의 기록은 1차 과제(EC2 구성) 때의 것이고, 재현 스크립트는 [과제 저장소](https://github.com/rlawlsy/seonchak-infra)에 있습니다.
 
 ## 주의
 - 실제 개인정보를 쓰지 않습니다(학번은 무작위 8자리).
