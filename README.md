@@ -1,9 +1,10 @@
-# 선착(Seonchak): 학생회 행사 선착순 신청 서비스 인프라
+# 선착(Seonchak): 학생회 행사 선착순 신청 서비스
 
-인프라 설계 및 구축(2026-2) 최종 과제 · 김진영
+김진영 · 개인 프로젝트
 
-- **공개 저장소**: https://github.com/rlawlsy/seonchak-infra
-- **리포트**: [`docs/REPORT.md`](docs/REPORT.md) / `docs/REPORT.pdf`
+대학 인프라 수업의 개인 과제([seonchak-infra](https://github.com/rlawlsy/seonchak-infra))로 시작해, 제출한 뒤 신청 정합성 버그를 고치고 화면과 테스트를 더하며 이어 가는 저장소입니다.
+
+- **과제 리포트**(설계, 측정, 장애 시나리오): [REPORT.md](https://github.com/rlawlsy/seonchak-infra/blob/main/docs/REPORT.md)
 - **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md)
 
 ## 무엇을 만들었나
@@ -41,7 +42,6 @@ flowchart LR
 ├─ scripts/      # plan 정책 검사, 장애 주입(S1·S4), DB 페일오버, PITR 훈련, 집계
 ├─ scenarios/    # S1, S4 기록(타임라인·전후 수치·포스트모템)
 ├─ evidence/     # 정적 분석·정책·지표 그래프·가용성·비용·재현 근거
-├─ docs/         # REPORT.md, REPORT.pdf
 └─ .github/workflows/iac-check.yml   # fmt·validate·tflint·trivy·conftest·앱과 화면 테스트·gitleaks
 ```
 
@@ -72,7 +72,7 @@ docker exec seonchak-test-pg createdb -U postgres seonchak
 cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PASSWORD=test DB_SSL=false \
   REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin npm start
 ```
-> **AWS 배포 상태**: `terraform/`은 아직 `server.js` 한 파일만 서버에 올립니다. 화면과 `lib/`가 생긴 지금 버전은 컨테이너 배포로 바꾼 뒤 올릴 수 있습니다. 위 "주요 수치"는 바꾸기 전 버전(`5b39776`)으로 잰 값입니다.
+> **AWS 배포 상태**: `terraform/`은 아직 `server.js` 한 파일만 서버에 올립니다. 화면과 `lib/`가 생긴 지금 버전은 컨테이너 배포로 바꾼 뒤 올릴 수 있습니다. 위 "주요 수치"는 바꾸기 전 버전([`5b39776`](https://github.com/rlawlsy/seonchak-infra/tree/5b39776))으로 잰 값입니다.
 
 시나리오 재현은 `scenarios/*/README.md`를 보세요. "개선 전" 상태는 `scripts/vars-before.txt`의 변수로 만듭니다.
 

@@ -2,7 +2,7 @@
 
 ## 목표와 범위
 - 서비스: 학생회 행사 선착순 신청 "선착". 우선순위 1 성능·확장, 2 가용성.
-- 수치 목표는 `docs/REPORT.md` 1.3을 기준으로 한다. 목표를 바꾸려면 사람에게 먼저 묻는다.
+- 수치 목표는 과제 리포트(https://github.com/rlawlsy/seonchak-infra/blob/main/docs/REPORT.md) 1.3을 기준으로 한다. 목표를 바꾸려면 사람에게 먼저 묻는다.
 
 ## 통과 조건 (코드를 바꿀 때마다)
 1. `terraform fmt -check -recursive`, `terraform validate` 통과
