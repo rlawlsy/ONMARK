@@ -2,8 +2,16 @@ import { useEffect, useState } from 'react';
 
 const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const stamp = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'medium' });
+const short = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 export const formatDate = (iso: string) => date.format(new Date(iso));
 export const formatStamp = (iso: string) => stamp.format(new Date(iso));
+export const formatShort = (iso: string) => short.format(new Date(iso));
+
+// datetime-local 입력칸에 넣을 이 기기 시간대 기준 값
+export function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
 const two = (n: number) => String(n).padStart(2, '0');
 

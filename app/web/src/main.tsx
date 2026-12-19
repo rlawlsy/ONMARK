@@ -2,10 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Admin } from './Admin';
 import { Student } from './Student';
+import { usePath } from './router';
 import './styles.css';
 
-const isAdmin = window.location.pathname === '/admin';
+const App = () => (usePath() === '/admin' ? <Admin /> : <Student />);
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>{isAdmin ? <Admin /> : <Student />}</StrictMode>,
-);
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
