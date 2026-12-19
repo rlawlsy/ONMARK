@@ -7,7 +7,7 @@ variable "region" {
 variable "project" {
   description = "자원 이름 앞에 붙는 프로젝트 이름"
   type        = string
-  default     = "seonchak"
+  default     = "onmark"
 }
 
 variable "owner" {

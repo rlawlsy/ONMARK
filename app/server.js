@@ -1,4 +1,4 @@
-// 선착(Seonchak) — 학생회 행사 선착순 신청 서비스. 설정은 모두 환경 변수로 받는다.
+// 온마크(Onmark) — 학생회 행사 선착순 신청 서비스. 설정은 모두 환경 변수로 받는다.
 'use strict';
 const http = require('http');
 const crypto = require('crypto');

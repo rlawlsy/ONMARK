@@ -39,4 +39,4 @@
 Amazon Linux 2023 AMI, Amazon RDS for PostgreSQL 16, Amazon ElastiCache for Redis 7.1, ALB, Secrets Manager, CloudWatch를 AWS 이용 약관에 따라 사용했습니다.
 
 ## 데이터
-실제 개인정보를 쓰지 않았습니다. 학번은 시험 중 무작위로 만든 8자리 숫자이고, 행사 이름은 예시입니다. 서비스 이름 "선착(Seonchak)"은 실제 회사·서비스와 겹치지 않게 지었습니다.
+실제 개인정보를 쓰지 않았습니다. 학번은 시험 중 무작위로 만든 8자리 숫자이고, 행사 이름은 예시입니다. 서비스 이름 "온마크(Onmark)"는 2026-12-19에 간단히 검색해 같은 이름의 서비스를 찾지 못했습니다(상표 조사는 하지 않음).

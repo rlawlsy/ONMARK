@@ -120,7 +120,7 @@ resource "aws_cloudwatch_log_metric_filter" "egress_reject" {
 
   metric_transformation {
     name      = "AppEgressReject"
-    namespace = "Seonchak/Security"
+    namespace = "Onmark/Security"
     value     = "1"
   }
 }
@@ -128,7 +128,7 @@ resource "aws_cloudwatch_log_metric_filter" "egress_reject" {
 resource "aws_cloudwatch_metric_alarm" "egress_reject" {
   alarm_name          = "${local.name}-app-egress-reject"
   alarm_description   = "앱 서버의 비정상 아웃바운드 시도 감지"
-  namespace           = "Seonchak/Security"
+  namespace           = "Onmark/Security"
   metric_name         = "AppEgressReject"
   statistic           = "Sum"
   period              = 60

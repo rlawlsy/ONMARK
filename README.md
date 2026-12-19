@@ -1,8 +1,10 @@
-# 선착(Seonchak): 학생회 행사 선착순 신청 서비스
+# ONMARK 온마크: 학생회 행사 선착순 신청 서비스
+
+"On your mark", 제자리에. 열리는 순간 모두 같은 출발선에서 신청하는 서비스입니다.
 
 김진영 · 개인 프로젝트
 
-대학 인프라 수업의 개인 과제([seonchak-infra](https://github.com/rlawlsy/seonchak-infra))로 시작해, 제출한 뒤 신청 정합성 버그를 고치고 화면과 테스트를 더하며 이어 가는 저장소입니다.
+대학 인프라 수업의 개인 과제 "선착"([seonchak-infra](https://github.com/rlawlsy/seonchak-infra))로 시작해, 제출한 뒤 신청 정합성 버그를 고치고 화면과 테스트를 더하며 이어 가는 저장소입니다. `evidence/`, `scenarios/`, `ai-log.md`의 과제 때 기록에는 당시 이름(seonchak)이 그대로 있습니다.
 
 - **과제 리포트**(설계, 측정, 장애 시나리오): [REPORT.md](https://github.com/rlawlsy/seonchak-infra/blob/main/docs/REPORT.md)
 - **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md)
@@ -30,7 +32,7 @@ flowchart LR
 | RDS 페일오버 | 전환 44초, 사용자 오류 70초 (RTO 목표 2분 충족) |
 | 백업·복구 | PITR 실측 RPO 3분 9초, RTO 13분 18초 |
 | S4 시크릿 유출 | 토큰 무효화·전송 차단까지 41초, 재시도 시 토큰 없음·전송 차단·옛 토큰 401 |
-| 정적 분석 | Trivy 7건 → 0건(1 조치, 6 사유 기록), tflint 0, Conftest 정책 4종(9 테스트) |
+| 정적 분석 | Trivy 7건 → 0건(1 조치, 6 사유 기록), tflint 0, Conftest 정책 4종(단위 테스트 8개) |
 | 비용 | 상시 이중화 월 약 $196(1인당 $0.033) → 신청 기간만 기동 시 약 $50 |
 
 ## 저장소 구성
@@ -61,14 +63,14 @@ terraform destroy
 ```
 앱 테스트는 진짜 PostgreSQL·Redis에 붙여 돌립니다. DB 장애는 앱과 DB 사이의 연결을 끊어 만듭니다.
 ```bash
-docker run -d --rm --name seonchak-test-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:15432:5432 postgres:16.16-alpine
-docker run -d --rm --name seonchak-test-redis -p 127.0.0.1:16379:6379 redis:7.4.12-alpine
+docker run -d --rm --name onmark-test-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:15432:5432 postgres:16.16-alpine
+docker run -d --rm --name onmark-test-redis -p 127.0.0.1:16379:6379 redis:7.4.12-alpine
 cd app && npm ci && npm test
 cd web && npm ci && npm run build && npm test    # 설치된 Chrome을 씁니다
 ```
 위의 두 컨테이너를 켠 채로 화면을 직접 볼 수 있습니다. 학생 화면은 http://127.0.0.1:8080 , 학생회 화면은 `/admin`입니다.
 ```bash
-docker exec seonchak-test-pg createdb -U postgres seonchak
+docker exec onmark-test-pg createdb -U postgres onmark
 cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PASSWORD=test DB_SSL=false \
   REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin npm start
 ```

@@ -55,7 +55,7 @@ async function freePort() {
 // 테스트 파일 하나가 쓰는 환경. fileNo는 파일마다 다른 번호를 준다.
 async function setup(fileNo) {
   const redisDb = fileNo + Number(process.env.TEST_SLOT || 0); // 두 벌을 동시에 돌릴 때 번호를 민다
-  const dbName = `seonchak_test_${redisDb}`;
+  const dbName = `onmark_test_${redisDb}`;
   const admin = new Pool({ ...PG, database: 'postgres', max: 1 });
   await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
   await admin.query(`CREATE DATABASE ${dbName}`);

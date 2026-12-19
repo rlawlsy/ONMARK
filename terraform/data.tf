@@ -30,8 +30,8 @@ resource "aws_db_instance" "main" {
   engine_version = "16"
   instance_class = var.db_instance_class
 
-  db_name                     = "seonchak"
-  username                    = "seonchak_admin"
+  db_name                     = "onmark"
+  username                    = "onmark_admin"
   manage_master_user_password = true
 
   allocated_storage = 20
@@ -68,7 +68,7 @@ resource "aws_elasticache_subnet_group" "main" {
 
 resource "aws_elasticache_replication_group" "main" {
   replication_group_id = "${local.name}-redis"
-  description          = "Seonchak cache and seat gate"
+  description          = "Onmark cache and seat gate"
   engine               = "redis"
   engine_version       = "7.1"
   node_type            = var.redis_node_type

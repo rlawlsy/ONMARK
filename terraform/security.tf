@@ -127,7 +127,7 @@ resource "random_password" "admin_token" {
 
 resource "aws_secretsmanager_secret" "admin_token" {
   name_prefix             = "${local.name}-admin-token-"
-  description             = "Seonchak admin API token"
+  description             = "Onmark admin API token"
   recovery_window_in_days = 0
 }
 

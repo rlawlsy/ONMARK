@@ -8,7 +8,7 @@ const pool = new Pool({
   port: Number(process.env.DB_PORT || 5432),
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'seonchak',
+  database: process.env.DB_NAME || 'onmark',
   ssl: process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false },
   max: Number(process.env.DB_POOL || 20),
   connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS || 3000),

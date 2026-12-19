@@ -1,4 +1,4 @@
-# 선착 인프라 정책(Conftest / OPA). terraform show -json 으로 만든 plan을 검사한다.
+# 온마크 인프라 정책(Conftest / OPA). terraform show -json 으로 만든 plan을 검사한다.
 # 실행: conftest test plan.json -p policy
 package main
 

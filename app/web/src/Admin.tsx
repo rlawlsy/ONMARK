@@ -34,7 +34,7 @@ export function Admin() {
 
   return (
     <>
-      <header className="track"><div className="wrap"><div className="name"><h1>선착</h1><p>학생회 관리</p></div></div></header>
+      <header className="track"><div className="wrap"><div className="name"><h1>ONMARK</h1><p>학생회 관리</p></div></div></header>
       <main className="wrap">
         {!events ? (
           <form className="panel who" onSubmit={(e) => { e.preventDefault(); void load(); }}>

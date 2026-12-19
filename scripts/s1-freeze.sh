@@ -21,7 +21,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/w" -w /w grafana/k6:latest run -q 
 K6=$!
 sleep 60
 T0=$(date +%s); echo "freeze_at=$T0 ($(date '+%H:%M:%S'))" | tee -a "$OUT/meta.txt"
-scripts/ssm.sh "$VICTIM" 'pkill -STOP -f "node /opt/seonchak/server.js"; echo frozen' | tee -a "$OUT/meta.txt"
+scripts/ssm.sh "$VICTIM" 'pkill -STOP -f "node /opt/onmark/server.js"; echo frozen' | tee -a "$OUT/meta.txt"
 
 # 타깃 상태와 ASG 활동을 10초마다 기록
 ( for _ in $(seq 1 36); do
