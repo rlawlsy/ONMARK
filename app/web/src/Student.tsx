@@ -3,9 +3,9 @@ import type { FormEvent } from 'react';
 import * as api from './api';
 import type { EventDetail, EventItem, MyRegistration, Ticket, Who } from './api';
 import { useJob, usePolling, useTitle } from './hooks';
-import { Link, usePath } from './router';
+import { Link } from './router';
 import { formatDate, formatLeft, formatStamp, useNow } from './time';
-import { Bib, Confirm, CopyLink, Header, Lane, Meta, Notice, phaseOf, Tag, whenWhere } from './ui';
+import { Bib, Confirm, CopyLink, Lane, Meta, Notice, phaseOf, Tag, whenWhere } from './ui';
 import type { Note, Phase } from './ui';
 
 // 여러 사람의 요청이 같은 순간에 겹치지 않게 간격을 조금씩 다르게 한다.
@@ -20,8 +20,7 @@ type Identity = {
   tickets: Record<number, Ticket>; setTicket: (eventId: number, ticket: Ticket | null) => void;
 };
 
-export function Student() {
-  const path = usePath();
+export function Student({ path }: { path: string }) {
   const [who, setWho] = useState<Who>({ studentId: '', pin: '' });
   const [tickets, setTickets] = useState<Record<number, Ticket>>({});
   const identity: Identity = {
@@ -31,14 +30,9 @@ export function Student() {
   };
   const eventId = Number(/^\/e\/(\d+)$/.exec(path)?.[1]);
   return (
-    <>
-      <Header>
-        <nav><Link to="/" current={path === '/'}>행사</Link><Link to="/my" current={path === '/my'}>내 신청</Link></nav>
-      </Header>
-      <main className={path === '/my' ? 'wrap narrow' : 'wrap'}>
-        {eventId ? <EventPage key={eventId} id={eventId} identity={identity} /> : path === '/my' ? <MyPage identity={identity} /> : <EventList />}
-      </main>
-    </>
+    <main className={path === '/my' ? 'wrap narrow' : 'wrap'}>
+      {eventId ? <EventPage key={eventId} id={eventId} identity={identity} /> : path === '/my' ? <MyPage identity={identity} /> : <EventList />}
+    </main>
   );
 }
 

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import * as api from './api';
 import type { EventDetail, Live, Second } from './api';
 import { usePolling } from './hooks';
+import { navigate } from './router';
 import { formatLeft, useNow } from './time';
 import { Lane, Notice, phaseOf, Tag } from './ui';
 
@@ -15,7 +16,7 @@ const SERIES = [
 const total = (s: Second) => s.ok + s.full + s.fail;
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
 
-export function LiveBoard({ token, first, onBack }: { token: string; first: EventDetail; onBack: () => void }) {
+export function LiveBoard({ token, first }: { token: string; first: EventDetail }) {
   const [last, setLast] = useState(first); // DB가 멈추면 마지막으로 받은 값을 계속 보여 준다.
   const { value, stale } = usePolling(async () => {
     const { status, body } = await api.adminLive(token, first.id);
@@ -33,7 +34,7 @@ export function LiveBoard({ token, first, onBack }: { token: string; first: Even
       <div className="panel bar">
         <h1>{last.title}</h1>
         <Tag phase={phase}>{phase === 'before' ? `${formatLeft(Date.parse(last.opensAt) - now)} 뒤 오픈` : undefined}</Tag>
-        <button className="plain" onClick={onBack}>행사 목록</button>
+        <button className="plain" onClick={() => navigate('/admin')}>행사 목록</button>
       </div>
       {stale && <Notice note={{ tone: 'bad', text: '서버에 연결하지 못했습니다. 아래는 마지막으로 받은 값입니다.' }} />}
       {live && !live.dbOk && <Notice note={{ tone: 'bad', text: 'DB가 응답하지 않습니다. 신청이 저장되지 않고 있습니다.' }} />}

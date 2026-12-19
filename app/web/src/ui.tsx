@@ -30,13 +30,19 @@ const Lanes = () => (
   </svg>
 );
 
-export function Header({ sub, children }: { sub?: string; children?: ReactNode }) {
+// 학생회 메뉴는 학생회로 들어온 사람에게만 보인다. 로고는 지금 있는 쪽의 첫 화면으로 간다.
+export function Header({ path, council }: { path: string; council: boolean }) {
+  const admin = path.startsWith('/admin');
   return (
-    <header className="track">
+    <header className={council ? 'track council' : 'track'}>
       <Lanes />
       <div className="wrap">
-        <Link to="/" className="brand"><Logo />ONMARK{sub && <small>{sub}</small>}</Link>
-        {children}
+        <Link to={admin ? '/admin' : '/'} className="brand"><Logo /><span>ONMARK</span></Link>
+        <nav>
+          <Link to="/" current={path === '/'}>행사</Link>
+          <Link to="/my" current={path === '/my'}>내 신청</Link>
+          {council && <Link to="/admin" current={admin}>학생회</Link>}
+        </nav>
       </div>
     </header>
   );

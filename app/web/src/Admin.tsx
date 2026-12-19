@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import * as api from './api';
 import type { Attendee, EventDetail, EventInput, Waiting } from './api';
 import { useJob, useTitle } from './hooks';
 import { LiveBoard } from './LiveBoard';
+import { Link, navigate } from './router';
 import { formatDate, formatShort, formatStamp, toLocalInput } from './time';
-import { Confirm, CopyLink, Header, Lane, Meta, Notice, phaseOf, Tag } from './ui';
+import { Confirm, CopyLink, Lane, Meta, Notice, phaseOf, Tag } from './ui';
 import type { Note } from './ui';
 
 const OFFLINE = '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.';
@@ -23,62 +24,70 @@ function downloadCsv(ev: EventDetail, list: People) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function Admin() {
-  // 토큰은 메모리에만 둔다. 새로고침하면 다시 입력해야 하지만 공용 PC에 남지 않는다.
-  const [token, setToken] = useState('');
+export function Admin({ path, token, onLogin }: { path: string; token: string; onLogin: (token: string) => void }) {
+  const [typed, setTyped] = useState('');
   const [events, setEvents] = useState<EventDetail[] | null>(null);
   const [note, setNote] = useState<Note>(null);
   const [creating, setCreating] = useState(false);
-  const [liveId, setLiveId] = useState<number | null>(null);
+  const liveId = Number(/^\/admin\/e\/(\d+)$/.exec(path)?.[1]);
   useTitle('학생회 관리');
 
-  async function load() {
+  const load = useCallback(async (t: string) => {
     try {
-      const { status, body } = await api.adminEvents(token);
-      if (status === 200) setEvents(body.events);
-      else setNote({ tone: 'bad', text: body.error ?? OFFLINE });
-      return status === 200;
-    } catch { setNote({ tone: 'bad', text: OFFLINE }); return false; }
+      const { status, body } = await api.adminEvents(t);
+      if (status === 200) { setEvents(body.events); return true; }
+      setNote({ tone: 'bad', text: body.error ?? OFFLINE });
+    } catch { setNote({ tone: 'bad', text: OFFLINE }); }
+    return false;
+  }, []);
+  // 들어왔을 때와 상황판에서 돌아왔을 때 목록을 새로 받는다.
+  useEffect(() => { if (token) void load(token); }, [token, path, load]);
+
+  if (!token) {
+    const login = async () => { setNote(null); if (await load(typed)) onLogin(typed); };
+    return (
+      <main className="wrap narrow">
+        <form className="panel who" onSubmit={(e) => { e.preventDefault(); void login(); }}>
+          <h1>학생회 관리</h1>
+          <label>관리자 토큰
+            <input type="password" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value.trim())} />
+          </label>
+          <Notice note={note} />
+          <button className="go big" disabled={!typed}>들어가기</button>
+        </form>
+      </main>
+    );
   }
 
+  const reload = () => void load(token);
   const live = events?.find((ev) => ev.id === liveId);
-  return (
-    <>
-      <Header sub="학생회" />
-      <main className={events ? 'wrap' : 'wrap narrow'}>
-        {!events ? (
-          <form className="panel who" onSubmit={(e) => { e.preventDefault(); setNote(null); void load(); }}>
-            <label>관리자 토큰
-              <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value.trim())} />
-            </label>
-            <Notice note={note} />
-            <button className="go big" disabled={!token}>들어가기</button>
-          </form>
-        ) : live ? (
-          <LiveBoard token={token} first={live} onBack={() => { setLiveId(null); void load(); }} />
-        ) : (
-          <div className="stack">
-            <div className="panel bar">
-              <h1>행사</h1>
-              <button className="plain" onClick={() => { setNote(null); void load(); }}>새로고침</button>
-              {!creating && <button className="go" onClick={() => { setNote(null); setCreating(true); }}>행사 만들기</button>}
-            </div>
-            {creating && (
-              <EventForm token={token} onCancel={() => setCreating(false)}
-                onSaved={(ev) => { setCreating(false); setNote({ tone: 'good', text: `${ev.title} 행사를 만들었습니다.` }); void load(); }} />
-            )}
-            <Notice note={note} />
-            {events.length === 0 && !creating && <p className="panel empty">아직 만든 행사가 없습니다.</p>}
-            <ul className="events">
-              {events.map((ev) => (
-                <AdminEvent key={ev.id} ev={ev} token={token} onLive={() => setLiveId(ev.id)}
-                  onDone={(text) => { setNote({ tone: 'good', text }); void load(); }} />
-              ))}
-            </ul>
-          </div>
-        )}
+  if (liveId && events) {
+    return (
+      <main className="wrap">
+        {live ? <LiveBoard key={liveId} token={token} first={live} />
+          : <p className="panel empty">없는 행사입니다. <Link to="/admin">행사 목록 보기</Link></p>}
       </main>
-    </>
+    );
+  }
+  return (
+    <main className="wrap stack">
+      <div className="panel bar">
+        <h1>행사 관리</h1>
+        <button className="plain" onClick={() => { setNote(null); reload(); }}>새로고침</button>
+        {!creating && <button className="go" onClick={() => { setNote(null); setCreating(true); }}>행사 만들기</button>}
+      </div>
+      {creating && (
+        <EventForm token={token} onCancel={() => setCreating(false)}
+          onSaved={(ev) => { setCreating(false); setNote({ tone: 'good', text: `${ev.title} 행사를 만들었습니다.` }); reload(); }} />
+      )}
+      <Notice note={note} />
+      {events?.length === 0 && !creating && <p className="panel empty">아직 만든 행사가 없습니다.</p>}
+      <ul className="events">
+        {events?.map((ev) => (
+          <AdminEvent key={ev.id} ev={ev} token={token} onDone={(text) => { setNote({ tone: 'good', text }); reload(); }} />
+        ))}
+      </ul>
+    </main>
   );
 }
 
@@ -135,7 +144,7 @@ function EventForm({ token, ev, onSaved, onCancel }: { token: string; ev?: Event
 
 type People = { registrations: Attendee[]; waiting: Waiting[] };
 
-function AdminEvent({ ev, token, onLive, onDone }: { ev: EventDetail; token: string; onLive: () => void; onDone: (text: string) => void }) {
+function AdminEvent({ ev, token, onDone }: { ev: EventDetail; token: string; onDone: (text: string) => void }) {
   const [list, setList] = useState<People | null>(null);
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState<Note>(null);
@@ -172,7 +181,7 @@ function AdminEvent({ ev, token, onLive, onDone }: { ev: EventDetail; token: str
       <Meta ev={ev} seats={false} />
       <p className="soft">신청 시작: {formatDate(ev.opensAt)}</p>
       <div className="tools" role="group" aria-label={ev.title}>
-        <button className="go" onClick={onLive}>상황판</button>
+        <button className="go" onClick={() => navigate(`/admin/e/${ev.id}`)}>상황판</button>
         <button className="plain" onClick={toggleList} aria-expanded={!!list}>{list ? '명단 닫기' : '명단 보기'}</button>
         <button className="plain" onClick={() => setEditing(!editing)} aria-expanded={editing}>수정</button>
         {ev.closedAt

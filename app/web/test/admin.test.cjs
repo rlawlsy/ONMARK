@@ -95,6 +95,30 @@ test('행사를 고치고, 마감했다가 다시 열고, 빈 행사는 지운�
   await card(page, '잘못 만든 것').waitFor({ state: 'detached' });
 });
 
+test('토큰을 다시 넣지 않고 학생 화면과 관리 화면을 오가고, 학생에게는 학생회 메뉴가 없다', async () => {
+  await make('오가기 시험');
+  const page = await enter({ width: 320 });
+  const menu = (name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
+  await button(card(page, '오가기 시험'), '상황판').click();
+  await page.getByText('초마다 신청 결과').waitFor();
+  await page.getByRole('link', { name: 'ONMARK' }).click(); // 로고는 관리 목록으로
+  await card(page, '오가기 시험').waitFor();
+  await page.goBack();
+  await page.getByText('초마다 신청 결과').waitFor();
+  await menu('행사').click();
+  await page.getByRole('link', { name: '오가기 시험' }).waitFor();
+  await b.shot(page, '12-council-nav-320');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await menu('학생회').click();
+  await card(page, '오가기 시험').waitFor();
+
+  const student = await b.open(app.base);
+  await student.getByRole('navigation').waitFor();
+  assert.equal(await student.getByRole('link', { name: '학생회', exact: true }).count(), 0);
+  const direct = await b.open(`${app.base}/admin/e/1`); // 상황판 주소로 바로 와도 토큰부터 묻는다
+  await direct.getByLabel('관리자 토큰').waitFor();
+});
+
 test('상황판이 신청을 바로 보여 주고, 서버가 멈추면 표시한다', async () => {
   const id = await make('가을 운동회', { capacity: 60, waitLimit: 30 });
   const second = await env.startApp();

@@ -18,7 +18,7 @@ const files = new Map();
 })(ROOT, '/');
 
 // 화면 주소는 모두 같은 index.html이 받고, 어떤 화면인지는 브라우저가 주소를 보고 나눈다.
-const PAGES = /^\/(|my|admin|e\/\d{1,9})$/;
+const PAGES = /^\/(|my|admin|(admin\/)?e\/\d{1,9})$/;
 function find(pathname) {
   const file = files.get(PAGES.test(pathname) ? '/index.html' : pathname);
   if (!file) return null;
