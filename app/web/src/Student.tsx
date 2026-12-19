@@ -5,7 +5,7 @@ import type { EventDetail, EventItem, MyRegistration, Ticket, Who } from './api'
 import { useJob, usePolling, useTitle } from './hooks';
 import { Link, usePath } from './router';
 import { formatDate, formatLeft, formatStamp, useNow } from './time';
-import { Bib, Confirm, CopyLink, Header, Lane, Notice, PHASE_LABEL, phaseOf, whenWhere } from './ui';
+import { Bib, Confirm, CopyLink, Header, Lane, Meta, Notice, phaseOf, Tag, whenWhere } from './ui';
 import type { Note, Phase } from './ui';
 
 // 여러 사람의 요청이 같은 순간에 겹치지 않게 간격을 조금씩 다르게 한다.
@@ -32,10 +32,10 @@ export function Student() {
   const eventId = Number(/^\/e\/(\d+)$/.exec(path)?.[1]);
   return (
     <>
-      <Header sub="학생회 행사 선착순 신청">
+      <Header>
         <nav><Link to="/" current={path === '/'}>행사</Link><Link to="/my" current={path === '/my'}>내 신청</Link></nav>
       </Header>
-      <main className="wrap">
+      <main className={path === '/my' ? 'wrap narrow' : 'wrap'}>
         {eventId ? <EventPage key={eventId} id={eventId} identity={identity} /> : path === '/my' ? <MyPage identity={identity} /> : <EventList />}
       </main>
     </>
@@ -52,42 +52,47 @@ function EventList() {
     return { events: body.events, offset: body.now - Date.now() };
   }, () => jitter(3000));
   const now = useNow(value?.offset ?? 0);
-  const groups = GROUPS.map(([name, phases]) => ({
-    name,
-    events: (value?.events ?? []).filter((ev) => phases.includes(phaseOf(ev, now))).sort((a, b) => a.opensAt.localeCompare(b.opensAt)),
-  })).filter((g) => g.events.length);
+  const events = (value?.events ?? []).map((ev) => ({ ev, phase: phaseOf(ev, now) })).sort((a, b) => a.ev.opensAt.localeCompare(b.ev.opensAt));
+  const next = events.find((x) => x.phase === 'before')?.ev; // 가장 먼저 열리는 행사는 크게 보여 준다
+  const groups = GROUPS.map(([name, phases]) => ({ name, events: events.filter((x) => phases.includes(x.phase) && x.ev !== next) }))
+    .filter((g) => g.events.length);
 
   return (
-    <div className="lift">
+    <div className="stack">
       {stale && <Notice note={{ tone: 'bad', text: '서버에 연결하지 못해 남은 자리가 예전 값일 수 있습니다. 다시 연결하고 있습니다.' }} />}
       {!value && !stale && <p className="panel empty">행사를 불러오고 있습니다.</p>}
       {value?.events.length === 0 && <p className="panel empty">아직 등록된 행사가 없습니다.</p>}
+      {next && (
+        <Link to={`/e/${next.id}`} className="panel next">
+          <span className="label">다음 오픈</span>
+          <h2>{next.title}</h2>
+          <span className="clock">{formatLeft(Date.parse(next.opensAt) - now)}</span>
+          <span>{formatDate(next.opensAt)}에 열립니다</span>
+        </Link>
+      )}
       {groups.map((g) => (
-        <section key={g.name} className="panel group">
+        <section key={g.name} className="group">
           <h2>{g.name}</h2>
-          <ul>{g.events.map((ev) => <EventRow key={ev.id} ev={ev} now={now} />)}</ul>
+          <ul className="cards">{g.events.map(({ ev, phase }) => <li key={ev.id}><EventCard ev={ev} phase={phase} now={now} /></li>)}</ul>
         </section>
       ))}
     </div>
   );
 }
 
-function EventRow({ ev, now }: { ev: EventItem; now: number }) {
-  const phase = phaseOf(ev, now);
+function EventCard({ ev, phase, now }: { ev: EventItem; phase: Phase; now: number }) {
   return (
-    <li className="event-row">
-      <Link to={`/e/${ev.id}`}>
-        <span className="event-name">{ev.title}</span>
-        <span className={`event-state ${phase}`}>
-          {phase === 'before' ? <><b className="clock">{formatLeft(Date.parse(ev.opensAt) - now)}</b> 뒤 오픈</>
-            : phase === 'open' ? <>남은 자리 <b>{ev.remaining}</b> / {ev.capacity}</>
-            : phase === 'wait' ? <>매진, 대기 <b>{ev.waiting}</b> / {ev.waitLimit}</>
-            : PHASE_LABEL[phase]}
-        </span>
-        <span className="event-meta">{whenWhere(ev) || `정원 ${ev.capacity}명`}</span>
-        {(phase === 'open' || phase === 'wait') && <Lane ev={ev} />}
-      </Link>
-    </li>
+    <Link to={`/e/${ev.id}`} className="panel card">
+      <div className="card-top"><h3>{ev.title}</h3><Tag phase={phase} /></div>
+      <Meta ev={ev} />
+      {phase === 'before' && <p className="card-foot"><span><b className="clock">{formatLeft(Date.parse(ev.opensAt) - now)}</b> 뒤 오픈</span></p>}
+      {(phase === 'open' || phase === 'wait') && (
+        <div className="card-foot">
+          {phase === 'open' ? <span>남은 자리 <b>{ev.remaining}</b> / {ev.capacity}</span> : <span>매진, 대기 <b>{ev.waiting}</b> / {ev.waitLimit}</span>}
+          <Lane ev={ev} />
+        </div>
+      )}
+    </Link>
   );
 }
 
@@ -109,8 +114,8 @@ function EventPage({ id, identity }: { id: number; identity: Identity }) {
   const ev = value?.ev;
   useTitle(ev?.title ?? '');
 
-  if (!value) return <p className="panel lift empty">{stale ? OFFLINE : '행사를 불러오고 있습니다.'}</p>;
-  if (!ev) return <div className="panel lift empty"><p>없는 행사입니다. 지워졌거나 주소가 잘못됐습니다.</p><Link to="/">행사 목록 보기</Link></div>;
+  if (!value) return <p className="panel empty">{stale ? OFFLINE : '행사를 불러오고 있습니다.'}</p>;
+  if (!ev) return <div className="panel empty"><p>없는 행사입니다. 지워졌거나 주소가 잘못됐습니다.</p><Link to="/">행사 목록 보기</Link></div>;
 
   // 방금 매진이라고 들었으면 다음 갱신을 기다리지 않고 대기로 바꿔 보여 준다.
   const shown = Date.now() - fullAt < 4000 ? { ...ev, remaining: 0 } : ev;
@@ -148,13 +153,14 @@ function EventPage({ id, identity }: { id: number; identity: Identity }) {
   }
 
   return (
-    <>
-      <article className="panel lift page">
-        <div>
-          <h1>{ev.title}</h1>
-          {whenWhere(ev) && <p className="soft">{whenWhere(ev)}</p>}
-        </div>
+    <div className="event-page">
+      <article className="panel info">
+        <Tag phase={phase} />
+        <h1>{ev.title}</h1>
+        <Meta ev={ev} />
         <Board ev={shown} phase={phase} now={now} />
+      </article>
+      <section className="action stack" aria-label="신청">
         {stale && <Notice note={{ tone: 'bad', text: '서버에 연결하지 못해 남은 자리가 예전 값일 수 있습니다. 다시 연결하고 있습니다.' }} />}
         {ticket ? (
           <div role="status">
@@ -163,21 +169,25 @@ function EventPage({ id, identity }: { id: number; identity: Identity }) {
             </Bib>
           </div>
         ) : phase === 'closed' || phase === 'full' ? (
-          <>
+          <div className="panel stack">
             <Notice note={note} />
-            <p>이미 신청했다면 <Link to="/my">내 신청</Link>에서 번호를 확인할 수 있습니다.</p>
-          </>
+            <p>지금은 신청할 수 없습니다. 이미 신청했다면 <Link to="/my">내 신청</Link>에서 번호를 확인할 수 있습니다.</p>
+          </div>
         ) : (
-          <WhoForm identity={identity} busy={busy} onEdit={() => setNote(null)} onSubmit={apply} disabled={phase === 'before'}
-            submit={phase === 'before' ? '오픈 전' : phase === 'wait' ? '대기 신청하기' : '신청하기'}
-            hint={phase === 'before' ? '미리 입력해 두면 열리자마자 누를 수 있습니다. 비밀번호는 직접 정합니다.' : '비밀번호는 직접 정합니다. 확인하고 취소할 때 필요합니다.'}>
-            <Notice note={note} />
-          </WhoForm>
+          <div className="panel">
+            <WhoForm identity={identity} busy={busy} onEdit={() => setNote(null)} onSubmit={apply} disabled={phase === 'before'}
+              submit={phase === 'before' ? '오픈 전' : phase === 'wait' ? '대기 신청하기' : '신청하기'}
+              hint={phase === 'before' ? '미리 입력해 두면 열리자마자 누를 수 있습니다. 비밀번호는 직접 정합니다.' : '비밀번호는 직접 정합니다. 확인하고 취소할 때 필요합니다.'}>
+              <Notice note={note} />
+            </WhoForm>
+          </div>
         )}
-      </article>
-      {ev.description && <section className="panel about"><h2>안내</h2><p>{ev.description}</p></section>}
-      <div className="share"><CopyLink id={id} /></div>
-    </>
+      </section>
+      <section className="panel about">
+        {ev.description && <><h2>안내</h2><p>{ev.description}</p></>}
+        <CopyLink id={id} />
+      </section>
+    </div>
   );
 }
 
@@ -201,7 +211,7 @@ function Board({ ev, phase, now }: { ev: EventDetail; phase: Phase; now: number 
       <div className={left <= 60_000 ? 'board ready' : 'board'}>
         <p className="board-label">{left <= 60_000 ? '제자리에' : '오픈까지'}</p>
         <p className="board-value clock">{formatLeft(left)}</p>
-        <p className="soft">{formatDate(ev.opensAt)} 오픈, 정원 {ev.capacity}명{ev.waitLimit > 0 && `, 대기 ${ev.waitLimit}명까지`}</p>
+        <p className="soft">{formatDate(ev.opensAt)}에 열립니다</p>
       </div>
     );
   }
@@ -283,8 +293,8 @@ function MyPage({ identity }: { identity: Identity }) {
   });
 
   return (
-    <>
-      <div className="panel lift page">
+    <div className="stack">
+      <div className="panel stack">
         <h1>내 신청</h1>
         <WhoForm identity={identity} busy={busy} submit="내 신청 확인" hint="신청할 때 입력한 학번과 비밀번호를 넣으세요."
           onEdit={() => { setMine(null); setNote(null); }} onSubmit={show}>
@@ -303,6 +313,6 @@ function MyPage({ identity }: { identity: Identity }) {
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }

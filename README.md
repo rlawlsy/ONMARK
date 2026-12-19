@@ -1,3 +1,5 @@
+<img src="app/web/public/favicon.svg" width="64" alt="온마크 로고">
+
 # ONMARK 온마크: 학생회 행사 선착순 신청 서비스
 
 "On your mark", 제자리에. 열리는 순간 모두 같은 출발선에서 신청하는 서비스입니다.

@@ -8,6 +8,7 @@
 | node-postgres (`pg`) | 8.13.1 | MIT | https://github.com/brianc/node-postgres | PostgreSQL 클라이언트 |
 | node-redis (`redis`) | 4.7.0 | MIT | https://github.com/redis/node-redis | Redis 클라이언트 |
 | React (`react`, `react-dom`) | 19.3.1 | MIT | https://github.com/facebook/react | 화면 |
+| Pretendard (`pretendard`) | 1.3.9 | OFL-1.1 (전문은 `app/web/public/pretendard-LICENSE.txt`) | https://github.com/orioncactus/pretendard | 화면 글꼴 |
 | Node.js | Amazon Linux 2023 패키지 | MIT 외 | https://nodejs.org | 런타임 |
 
 `pg`, `redis`의 하위 의존성은 `app/package-lock.json`에 버전이 고정되어 있으며 모두 MIT 또는 ISC입니다.

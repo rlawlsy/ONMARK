@@ -137,6 +137,9 @@ test('폭 320px에서도 가로로 넘치지 않고, 화면 오류가 없다', a
     if (path !== '/my') await page.getByText('이름이 아주 긴').first().waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path);
     if (path === '/') await b.shot(page, '6-list-320');
+    if (path === '/my') continue;
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await b.shot(page, path === '/' ? '10-list-wide' : '11-event-wide');
   }
   assert.deepEqual(b.errors, []);
 });

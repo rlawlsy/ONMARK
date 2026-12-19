@@ -5,7 +5,7 @@ import type { Attendee, EventDetail, EventInput, Waiting } from './api';
 import { useJob, useTitle } from './hooks';
 import { LiveBoard } from './LiveBoard';
 import { formatDate, formatShort, formatStamp, toLocalInput } from './time';
-import { Confirm, CopyLink, Header, Lane, Notice, PHASE_LABEL, phaseOf, whenWhere } from './ui';
+import { Confirm, CopyLink, Header, Lane, Meta, Notice, phaseOf, Tag } from './ui';
 import type { Note } from './ui';
 
 const OFFLINE = '서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.';
@@ -44,10 +44,10 @@ export function Admin() {
   const live = events?.find((ev) => ev.id === liveId);
   return (
     <>
-      <Header sub="학생회 관리" wide={!!live} />
-      <main className={live ? 'wrap wide' : 'wrap'}>
+      <Header sub="학생회" />
+      <main className={events ? 'wrap' : 'wrap narrow'}>
         {!events ? (
-          <form className="panel lift who" onSubmit={(e) => { e.preventDefault(); setNote(null); void load(); }}>
+          <form className="panel who" onSubmit={(e) => { e.preventDefault(); setNote(null); void load(); }}>
             <label>관리자 토큰
               <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value.trim())} />
             </label>
@@ -57,7 +57,7 @@ export function Admin() {
         ) : live ? (
           <LiveBoard token={token} first={live} onBack={() => { setLiveId(null); void load(); }} />
         ) : (
-          <div className="lift">
+          <div className="stack">
             <div className="panel bar">
               <h1>행사</h1>
               <button className="plain" onClick={() => { setNote(null); void load(); }}>새로고침</button>
@@ -163,14 +163,14 @@ function AdminEvent({ ev, token, onLive, onDone }: { ev: EventDetail; token: str
     <li className="panel event">
       <div className="event-top">
         <h2>{ev.title}</h2>
-        <span className="tag">{PHASE_LABEL[phaseOf(ev, Date.now())]}</span>
+        <Tag phase={phaseOf(ev, Date.now())} />
       </div>
       <Lane ev={ev} />
       <p className="seats">
         신청 <strong>{taken}</strong> / {ev.capacity}{ev.waitLimit > 0 && <>, 대기 <strong>{ev.waiting}</strong> / {ev.waitLimit}</>}
-        <span className="line">{formatDate(ev.opensAt)} 오픈</span>
-        {whenWhere(ev) && <span className="line">행사: {whenWhere(ev)}</span>}
       </p>
+      <Meta ev={ev} seats={false} />
+      <p className="soft">신청 시작: {formatDate(ev.opensAt)}</p>
       <div className="tools" role="group" aria-label={ev.title}>
         <button className="go" onClick={onLive}>상황판</button>
         <button className="plain" onClick={toggleList} aria-expanded={!!list}>{list ? '명단 닫기' : '명단 보기'}</button>

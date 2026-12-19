@@ -10,11 +10,32 @@ export type Note = { tone: Tone; text: string } | null;
 export const Notice = ({ note }: { note: Note }) =>
   note && <p className={`notice ${note.tone}`} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>;
 
-export function Header({ sub, wide, children }: { sub: string; wide?: boolean; children?: ReactNode }) {
+// 이름의 첫 글자 O이면서, 출발선이 그어진 트랙
+export const Logo = ({ size = 40 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+    <rect width="48" height="48" rx="12" fill="#fff" />
+    <g transform="rotate(-24 24 24)">
+      <rect x="8.5" y="14.5" width="31" height="19" rx="9.5" fill="none" stroke="#4cbcf7" strokeWidth="8" />
+      <path d="M21 29.5v8" stroke="#0b2a4a" strokeWidth="5" />
+    </g>
+  </svg>
+);
+
+// 레인은 바닥을 따라 오다가 오른쪽에서 휘어 올라간다. 중심이 같은 원이라 간격이 일정하다.
+const Lanes = () => (
+  <svg className="lanes" viewBox="0 0 2400 176" aria-hidden="true">
+    <g fill="none" stroke="#fff" strokeWidth="2.5">
+      {[78, 102, 126, 150].map((r) => <path key={r} d={`M0 ${r}H2212A${r} ${r} 0 0 0 ${2212 + r} 0`} />)}
+    </g>
+  </svg>
+);
+
+export function Header({ sub, children }: { sub?: string; children?: ReactNode }) {
   return (
     <header className="track">
-      <div className={wide ? 'wrap wide' : 'wrap'}>
-        <div className="name"><Link to="/" className="brand">ONMARK</Link><p>{sub}</p></div>
+      <Lanes />
+      <div className="wrap">
+        <Link to="/" className="brand"><Logo />ONMARK{sub && <small>{sub}</small>}</Link>
         {children}
       </div>
     </header>
@@ -30,6 +51,25 @@ export function phaseOf(ev: EventItem, now: number): Phase {
   if (ev.remaining > 0) return 'open';
   return ev.waiting < ev.waitLimit ? 'wait' : 'full';
 }
+
+export const Tag = ({ phase, children }: { phase: Phase; children?: ReactNode }) => <span className={`tag ${phase}`}>{children ?? PHASE_LABEL[phase]}</span>;
+
+const ICONS = {
+  date: <><rect x="3" y="4.5" width="14" height="12.5" rx="2.5" /><path d="M3 8.5h14M7 2.5v4M13 2.5v4" /></>,
+  place: <><path d="M10 18s6-5.4 6-10a6 6 0 0 0-12 0c0 4.6 6 10 6 10Z" /><circle cx="10" cy="8" r="2.2" /></>,
+  people: <><circle cx="10" cy="6.5" r="3.5" /><path d="M3.5 17c.6-3.5 3.2-5 6.5-5s5.9 1.5 6.5 5" /></>,
+};
+const Icon = ({ name }: { name: keyof typeof ICONS }) => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
+);
+// 행사 날짜, 장소, 정원. 보여 줄 것이 없으면 자리를 차지하지 않는다.
+export const Meta = ({ ev, seats = true }: { ev: EventItem; seats?: boolean }) => (seats || ev.heldAt || ev.place) && (
+  <ul className="meta">
+    {ev.heldAt && <li><Icon name="date" />{formatDate(ev.heldAt)}</li>}
+    {ev.place && <li><Icon name="place" />{ev.place}</li>}
+    {seats && <li><Icon name="people" />정원 {ev.capacity}명{ev.waitLimit > 0 && `, 대기 ${ev.waitLimit}명`}</li>}
+  </ul>
+);
 
 export const whenWhere = (ev: { heldAt: string | null; place: string }) =>
   [ev.heldAt && formatDate(ev.heldAt), ev.place].filter(Boolean).join(', ');

@@ -4,7 +4,7 @@ import * as api from './api';
 import type { EventDetail, Live, Second } from './api';
 import { usePolling } from './hooks';
 import { formatLeft, useNow } from './time';
-import { Lane, Notice, PHASE_LABEL, phaseOf } from './ui';
+import { Lane, Notice, phaseOf, Tag } from './ui';
 
 // 아래에서 위로 쌓는 순서. 색은 색각 이상에서도 구분되는지 검사한 조합이다.
 const SERIES = [
@@ -29,10 +29,10 @@ export function LiveBoard({ token, first, onBack }: { token: string; first: Even
   const phase = phaseOf(last, now);
 
   return (
-    <div className="lift live">
+    <div className="stack live">
       <div className="panel bar">
         <h1>{last.title}</h1>
-        <span className="tag">{phase === 'before' ? `${formatLeft(Date.parse(last.opensAt) - now)} 뒤 오픈` : PHASE_LABEL[phase]}</span>
+        <Tag phase={phase}>{phase === 'before' ? `${formatLeft(Date.parse(last.opensAt) - now)} 뒤 오픈` : undefined}</Tag>
         <button className="plain" onClick={onBack}>행사 목록</button>
       </div>
       {stale && <Notice note={{ tone: 'bad', text: '서버에 연결하지 못했습니다. 아래는 마지막으로 받은 값입니다.' }} />}
