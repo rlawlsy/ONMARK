@@ -7,6 +7,7 @@ const { setup, sid, until, tally } = require('./support/harness');
 let env; let a; let b;
 before(async () => {
   env = await setup(0);
+  process.env.APP_VERSION = 'v-test';
   a = await env.startApp();
   b = await env.startApp();
 });
@@ -75,7 +76,7 @@ test('상황판은 두 서버의 결과를 합쳐 보여 주고, 서버가 멈�
   assert.equal(before.seconds.length, 60);
   assert.equal(before.shared, true);
   assert.equal(before.event.remaining, 0);
-  assert.deepEqual(before.servers.map((s) => s.alive), [true, true, true]);
+  assert.deepEqual(before.servers.map((s) => [s.alive, s.version]), Array(3).fill([true, 'v-test']));
 
   c.child.kill('SIGKILL');
   await until(async () => (await live()).servers.filter((s) => !s.alive).length === 1, 8000, '멈춘 서버를 알아채지 못함');

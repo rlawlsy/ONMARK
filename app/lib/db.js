@@ -1,7 +1,12 @@
 // PostgreSQL 연결과 표 만들기. 정원·중복·오픈 시각의 최종 판정은 모두 여기 제약과 쿼리가 한다.
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const { Pool } = require('pg');
 const { log } = require('./log');
+
+// 암호화만 하고 인증서를 확인하지 않으면 중간에서 가로챈 가짜 DB에도 붙는다. AWS가 공개한 RDS 인증서로 확인한다.
+const CA_FILE = process.env.DB_CA_FILE || path.join(__dirname, '..', 'certs', 'rds-ap-southeast-2.pem');
 
 const pool = new Pool({
   host: process.env.DB_HOST,
@@ -9,7 +14,7 @@ const pool = new Pool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'onmark',
-  ssl: process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false },
+  ssl: process.env.DB_SSL === 'false' ? false : { ca: fs.readFileSync(CA_FILE, 'utf8') },
   max: Number(process.env.DB_POOL || 20),
   connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS || 3000),
   idleTimeoutMillis: 10000,

@@ -2,7 +2,7 @@
 // 신청을 처리하는 길에서는 메모리의 숫자만 올리므로, Redis가 느려도 신청이 늦어지지 않는다.
 'use strict';
 const cache = require('./cache');
-const { log, INSTANCE } = require('./log');
+const { log, INSTANCE, VERSION } = require('./log');
 
 const KEEP_SEC = 60;
 const ALIVE_MS = 3000;
@@ -38,7 +38,7 @@ async function flush() {
   }
   m.zAdd(SERVERS, { score: now, value: INSTANCE });
   m.zRemRangeByScore(SERVERS, 0, now - FORGET_MS);
-  m.set(`load:${INSTANCE}`, String(own.get(sec - 1)?.all || 0), { EX: 5 });
+  m.set(`load:${INSTANCE}`, `${own.get(sec - 1)?.all || 0} ${VERSION}`, { EX: 5 });
   await m.exec().catch((e) => log('stats_flush_fail', { msg: e.message }));
 }
 setInterval(flush, 1000).unref();
@@ -49,7 +49,7 @@ async function live(eventId) {
   const end = Math.floor(now / 1000) - 2;
   const secs = Array.from({ length: KEEP_SEC }, (_, i) => end - KEEP_SEC + 1 + i);
   let buckets = secs.map((s) => own.get(s) || {});
-  let servers = [{ id: INSTANCE, alive: true, lastSeenMs: 0, load: own.get(end)?.all || 0 }];
+  let servers = [{ id: INSTANCE, alive: true, lastSeenMs: 0, load: own.get(end)?.all || 0, version: VERSION }];
   let shared = false; // false면 이 서버가 처리한 것만 센 값이다.
   if (cache.isReady()) {
     try {
@@ -62,7 +62,8 @@ async function live(eventId) {
       servers = seen.map((x, i) => {
         const age = Math.max(now - x.score, 0);
         const alive = age < ALIVE_MS;
-        return { id: x.value, alive, lastSeenMs: age, load: alive ? Number(loads[i] || 0) : 0 };
+        const [load, version = ''] = (loads[i] || '0').split(' ');
+        return { id: x.value, alive, lastSeenMs: age, load: alive ? Number(load) : 0, version };
       }).sort((a, b) => a.id.localeCompare(b.id));
       shared = true;
     } catch (e) { log('stats_read_fail', { msg: e.message }); }

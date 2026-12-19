@@ -2,7 +2,7 @@
 'use strict';
 const http = require('http');
 const crypto = require('crypto');
-const { log, INSTANCE } = require('./lib/log');
+const { log, INSTANCE, VERSION } = require('./lib/log');
 const { pool, migrate } = require('./lib/db');
 const cache = require('./lib/cache');
 const events = require('./lib/events');
@@ -76,7 +76,7 @@ const soon = (promise) => Promise.race([
 
 // [방법, 주소, 처리]. 주소의 (\d+)는 행사 번호로 넘어간다.
 const ROUTES = [
-  ['GET', /^\/healthz$/, async (req, res) => send(res, 200, { ok: true, instance: INSTANCE })],
+  ['GET', /^\/healthz$/, async (req, res) => send(res, 200, { ok: true, instance: INSTANCE, version: VERSION })],
   ['GET', /^\/readyz$/, async (req, res) => {
     await pool.query('SELECT 1');
     send(res, 200, { db: 'ok', redis: cache.isReady() ? 'ok' : 'down', instance: INSTANCE });

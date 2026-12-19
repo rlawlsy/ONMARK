@@ -78,6 +78,7 @@ function Servers({ live }: { live: Live }) {
         <li key={s.id} className={s.alive ? 'up' : 'down'}>
           <b>{s.alive ? '정상' : '멈춤'}</b>
           <span className="server-id">{s.id}</span>
+          {s.version && <span className="version">{s.version.slice(0, 7)}</span>}
           <span className="soft">{s.alive ? `초당 ${s.load}건` : `${Math.round(s.lastSeenMs / 1000)}초 전 마지막 신호`}</span>
         </li>
       ))}

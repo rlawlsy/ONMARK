@@ -13,7 +13,7 @@ export type EventInput = {
 export type Second = { t: number; ok: number; full: number; fail: number };
 export type Live = {
   now: number; dbOk: boolean; event: EventDetail | null; shared: boolean;
-  servers: { id: string; alive: boolean; lastSeenMs: number; load: number }[]; seconds: Second[];
+  servers: { id: string; alive: boolean; lastSeenMs: number; load: number; version: string }[]; seconds: Second[];
 };
 export type Result = 'OK' | 'WAITING' | 'SOLD_OUT' | 'WAIT_FULL' | 'DUPLICATE' | 'ALREADY_WAITING' | 'NOT_OPEN' | 'CLOSED'
   | 'NOT_FOUND' | 'WRONG_PIN' | 'LOCKED';

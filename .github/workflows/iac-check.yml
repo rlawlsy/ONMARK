@@ -39,32 +39,26 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/w" -w /w openpolicyagent/conftest:v0.71.1 verify -p policy
 
+  # 배포할 이미지를 만들고, 그 이미지 안에서 테스트한다. 시험한 것과 배포하는 것이 같아진다.
   app:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16.16-alpine
-        env:
-          POSTGRES_PASSWORD: test # CI 안에서만 쓰는 시험용 값
-        ports: ["15432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 20
-      redis:
-        image: redis:7.4.12-alpine
-        ports: ["16379:6379"]
-        options: >-
-          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 20
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 18.20.8 # 앱 서버(Amazon Linux 2023)와 같은 18
-      - run: npm ci --no-audit --no-fund
-      - name: test (신청 정합성·장애·오픈 시각·취소·학생회 기능)
-        run: npm test
+      - name: build image
+        run: docker build --build-arg APP_VERSION=${{ github.sha }} -t onmark:ci app
+      - name: test (신청 정합성·대기·장애·오픈 시각·취소·학생회 기능)
+        run: |
+          docker network create test
+          docker run -d --name pg --network test -e POSTGRES_PASSWORD=test postgres:16.16-alpine # CI 안에서만 쓰는 시험용 값
+          docker run -d --name redis --network test redis:7.4.12-alpine
+          timeout 60 sh -c 'until docker exec pg pg_isready -q -h 127.0.0.1; do sleep 1; done'
+          docker run --rm --network test --read-only -v "$PWD/app/test:/app/test:ro" \
+            -e TEST_DB_HOST=pg -e TEST_DB_PORT=5432 -e TEST_REDIS_HOST=redis -e TEST_REDIS_PORT=6379 \
+            onmark:ci sh -c 'node --test test/*.test.js'
+      - name: trivy image (고칠 수 있는 HIGH 이상 0건)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0
+          image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln,secret onmark:ci
 
   web:
     runs-on: ubuntu-latest
