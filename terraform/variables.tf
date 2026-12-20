@@ -147,9 +147,9 @@ variable "deregistration_delay" {
 
 # ---------- 데이터 계층 ----------
 variable "db_instance_class" {
-  description = "RDS 인스턴스 클래스"
+  description = "RDS 인스턴스 클래스. micro(1GB)는 메모리가 모자라 예비 DB로 넘어간 뒤 3분쯤 저장이 밀렸다(evidence/aws)"
   type        = string
-  default     = "db.t4g.micro"
+  default     = "db.t4g.small"
 }
 
 variable "db_multi_az" {

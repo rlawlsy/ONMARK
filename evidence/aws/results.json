@@ -1,0 +1,660 @@
+[
+ {
+  "label": "aws-500-small-1220091809",
+  "test": "open",
+  "target": "aws",
+  "people": 500,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 100,
+  "sinceOpenMs": {
+   "med": 787,
+   "p(95)": 1117,
+   "p(99)": 1150,
+   "max": 1202
+  },
+  "answerMs": {
+   "max": 536,
+   "med": 308,
+   "p(95)": 441,
+   "p(99)": 493
+  },
+  "refreshMs": {
+   "med": 156,
+   "p(95)": 204,
+   "p(99)": 266,
+   "max": 438
+  },
+  "failedPct": 0,
+  "failures": {},
+  "requests": 2944,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 100
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-1000-small-1220091853",
+  "test": "open",
+  "target": "aws",
+  "people": 1000,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 100,
+  "sinceOpenMs": {
+   "p(99)": 2440,
+   "max": 2580,
+   "med": 964,
+   "p(95)": 2279
+  },
+  "answerMs": {
+   "med": 546,
+   "p(95)": 1337,
+   "p(99)": 1538,
+   "max": 1598
+  },
+  "refreshMs": {
+   "max": 2232,
+   "med": 171,
+   "p(95)": 1850,
+   "p(99)": 2124
+  },
+  "failedPct": 0,
+  "failures": {},
+  "requests": 6445,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 600
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-deploy-good-1220092809",
+  "test": "fault",
+  "kind": "deploy",
+  "target": "aws",
+  "secs": 400,
+  "injectedAt": "2026-12-20T09:28:30.951Z",
+  "write": {
+   "total": 8001,
+   "failed": 7,
+   "failedPct": 0.09,
+   "failWindowSec": {
+    "from": -8.2,
+    "to": 41.5
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 264,
+   "p95AfterMs": 210,
+   "maxAfterMs": 1073
+  },
+  "read": {
+   "total": 12000,
+   "failed": 3,
+   "failedPct": 0.03,
+   "failWindowSec": {
+    "from": -12.7,
+    "to": -6.4
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 263,
+   "p95AfterMs": 203,
+   "maxAfterMs": 525
+  },
+  "savedButFailed": 0,
+  "problems": [
+   "장애를 넣기 전에도 실패가 있었음(이 결과는 쓰지 말 것)"
+  ]
+ },
+ {
+  "label": "aws-none-1220093712",
+  "test": "fault",
+  "kind": "none",
+  "target": "aws",
+  "secs": 75,
+  "injectedAt": "2026-12-20T09:37:33.757Z",
+  "write": {
+   "total": 1501,
+   "failed": 8,
+   "failedPct": 0.53,
+   "failures": {
+    "0 1220": 7,
+    "502 1502": 1
+   },
+   "failWindowSec": {
+    "from": -8.9,
+    "to": 41
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 216,
+   "p95AfterMs": 203,
+   "maxAfterMs": 341
+  },
+  "read": {
+   "total": 2251,
+   "failed": 8,
+   "failedPct": 0.36,
+   "failures": {
+    "0 1220": 8
+   },
+   "failWindowSec": {
+    "from": -9.9,
+    "to": -7.1
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 203,
+   "p95AfterMs": 195,
+   "maxAfterMs": 387
+  },
+  "savedButFailed": 0,
+  "problems": [
+   "장애를 넣기 전에도 실패가 있었음(이 결과는 쓰지 말 것)"
+  ]
+ },
+ {
+  "label": "aws-none-h1-1220094146",
+  "test": "fault",
+  "kind": "none",
+  "target": "aws",
+  "secs": 75,
+  "injectedAt": "2026-12-20T09:42:06.885Z",
+  "write": {
+   "total": 1501,
+   "failed": 6,
+   "failedPct": 0.4,
+   "failures": {
+    "0 1220": 6
+   },
+   "failWindowSec": {
+    "from": -8.3,
+    "to": -0.7
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 209,
+   "p95AfterMs": 208,
+   "maxAfterMs": 432
+  },
+  "read": {
+   "total": 2251,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 204,
+   "p95AfterMs": 201,
+   "maxAfterMs": 332
+  },
+  "savedButFailed": 0,
+  "problems": [
+   "장애를 넣기 전에도 실패가 있었음(이 결과는 쓰지 말 것)"
+  ]
+ },
+ {
+  "label": "aws-none-fixed-1220094439",
+  "test": "fault",
+  "kind": "none",
+  "target": "aws",
+  "secs": 240,
+  "injectedAt": "2026-12-20T09:45:30.784Z",
+  "write": {
+   "total": 4207,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 203,
+   "p95AfterMs": 203,
+   "maxAfterMs": 515
+  },
+  "read": {
+   "total": 6310,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 196,
+   "p95AfterMs": 194,
+   "maxAfterMs": 438
+  },
+  "warmup": {
+   "total": 1483,
+   "failed": 10
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-3000-big-1220094850",
+  "test": "open",
+  "target": "aws",
+  "people": 3000,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 92.43,
+  "sinceOpenMs": {
+   "med": 840,
+   "p(95)": 3240,
+   "p(99)": 5543,
+   "max": 10441
+  },
+  "answerMs": {
+   "med": 242,
+   "p(95)": 3032,
+   "p(99)": 3545,
+   "max": 5913
+  },
+  "refreshMs": {
+   "med": 193,
+   "p(95)": 614,
+   "p(99)": 775,
+   "max": 2274
+  },
+  "failedPct": 0.428,
+  "failures": {
+   "refresh 1220": 84,
+   "register 1220": 2,
+   "register 503": 3
+  },
+  "requests": 20809,
+  "results": {
+   "OK": 300,
+   "WAIT_FULL": 2666,
+   "WAITING": 34
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 34
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-3000-fixed1-1220100107",
+  "test": "open",
+  "target": "aws",
+  "people": 3000,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 98.03,
+  "sinceOpenMs": {
+   "med": 920,
+   "p(95)": 2478,
+   "p(99)": 5710,
+   "max": 10997
+  },
+  "answerMs": {
+   "p(99)": 2666,
+   "max": 4142,
+   "med": 292,
+   "p(95)": 2284
+  },
+  "refreshMs": {
+   "med": 187,
+   "p(95)": 387,
+   "p(99)": 1223,
+   "max": 1539
+  },
+  "failedPct": 0.443,
+  "failures": {
+   "refresh 1220": 89,
+   "register 1220": 4
+  },
+  "requests": 20989,
+  "results": {
+   "OK": 300,
+   "WAIT_FULL": 2600,
+   "WAITING": 100
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-3000-fixed2-1220100209",
+  "test": "open",
+  "target": "aws",
+  "people": 3000,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 98.4,
+  "sinceOpenMs": {
+   "max": 10541,
+   "med": 750,
+   "p(95)": 1144,
+   "p(99)": 5238
+  },
+  "answerMs": {
+   "med": 206,
+   "p(95)": 504,
+   "p(99)": 755,
+   "max": 1977
+  },
+  "refreshMs": {
+   "p(95)": 246,
+   "p(99)": 292,
+   "max": 391,
+   "med": 183
+  },
+  "failedPct": 0.415,
+  "failures": {
+   "refresh 1220": 79,
+   "register 1220": 5,
+   "wait 1050": 1,
+   "my 1220": 1
+  },
+  "requests": 20724,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 2600
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-redis-1220100336",
+  "test": "fault",
+  "kind": "redis",
+  "target": "aws",
+  "secs": 270,
+  "injectedAt": "2026-12-20T10:04:27.199Z",
+  "write": {
+   "total": 4807,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 212,
+   "p95AfterMs": 202,
+   "maxAfterMs": 592
+  },
+  "read": {
+   "total": 7210,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 213,
+   "p95AfterMs": 193,
+   "maxAfterMs": 385
+  },
+  "warmup": {
+   "total": 1485,
+   "failed": 8
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-db-1220100836",
+  "test": "fault",
+  "kind": "db",
+  "target": "aws",
+  "secs": 270,
+  "injectedAt": "2026-12-20T10:09:26.847Z",
+  "write": {
+   "total": 4805,
+   "failed": 722,
+   "failedPct": 15.03,
+   "failures": {
+    "503 1503": 722
+   },
+   "failWindowSec": {
+    "from": 11.9,
+    "to": 182.2
+   },
+   "slowOver3s": 417,
+   "p95BeforeMs": 202,
+   "p95AfterMs": 4391,
+   "maxAfterMs": 9439
+  },
+  "read": {
+   "total": 7207,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 50,
+   "p95BeforeMs": 194,
+   "p95AfterMs": 1557,
+   "maxAfterMs": 4234
+  },
+  "warmup": {
+   "total": 1489,
+   "failed": 9
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-deploy-good2-1220101649",
+  "test": "fault",
+  "kind": "deploy",
+  "target": "aws",
+  "secs": 490,
+  "injectedAt": "2026-12-20T10:17:40.345Z",
+  "write": {
+   "total": 9205,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 199,
+   "p95AfterMs": 213,
+   "maxAfterMs": 705
+  },
+  "read": {
+   "total": 13808,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 193,
+   "p95AfterMs": 201,
+   "maxAfterMs": 469
+  },
+  "warmup": {
+   "total": 1488,
+   "failed": 13
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-freeze-1220102612",
+  "test": "fault",
+  "kind": "freeze",
+  "target": "aws",
+  "secs": 270,
+  "injectedAt": "2026-12-20T10:27:03.525Z",
+  "write": {
+   "total": 4803,
+   "failed": 56,
+   "failedPct": 1.17,
+   "failures": {
+    "0 1050": 56
+   },
+   "failWindowSec": {
+    "from": 11.1,
+    "to": 31.9
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 218,
+   "p95AfterMs": 224,
+   "maxAfterMs": 572
+  },
+  "read": {
+   "total": 7206,
+   "failed": 81,
+   "failedPct": 1.12,
+   "failures": {
+    "0 1050": 81
+   },
+   "failWindowSec": {
+    "from": 11,
+    "to": 31.9
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 205,
+   "p95AfterMs": 218,
+   "maxAfterMs": 520
+  },
+  "warmup": {
+   "total": 1492,
+   "failed": 14
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-db2-1220103128",
+  "test": "fault",
+  "kind": "db",
+  "target": "aws",
+  "secs": 270,
+  "injectedAt": "2026-12-20T10:32:19.066Z",
+  "write": {
+   "total": 4805,
+   "failed": 1035,
+   "failedPct": 21.54,
+   "failures": {
+    "503 1503": 1025,
+    "0 1050": 10
+   },
+   "failWindowSec": {
+    "from": 10.5,
+    "to": 196.1
+   },
+   "slowOver3s": 292,
+   "p95BeforeMs": 214,
+   "p95AfterMs": 3882,
+   "maxAfterMs": 8738
+  },
+  "read": {
+   "total": 7207,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 77,
+   "p95BeforeMs": 206,
+   "p95AfterMs": 2039,
+   "maxAfterMs": 3452
+  },
+  "warmup": {
+   "total": 1490,
+   "failed": 13
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-bad-bug-1220193834",
+  "test": "fault",
+  "kind": "deploy",
+  "target": "aws",
+  "secs": 720,
+  "injectedAt": "2026-12-20T19:39:24.819Z",
+  "write": {
+   "total": 6902,
+   "failed": 2754,
+   "failedPct": 39.9,
+   "failures": {
+    "503 1503": 2754
+   },
+   "failWindowSec": {
+    "from": 54.6,
+    "to": 425.1
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 167,
+   "p95AfterMs": 174,
+   "maxAfterMs": 513
+  },
+  "read": {
+   "total": 20706,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 0,
+   "p95BeforeMs": 160,
+   "p95AfterMs": 167,
+   "maxAfterMs": 639
+  },
+  "warmup": {
+   "total": 1194,
+   "failed": 0
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-db-small-1220200442",
+  "test": "fault",
+  "kind": "db",
+  "target": "aws",
+  "secs": 270,
+  "injectedAt": "2026-12-20T20:05:33.710Z",
+  "write": {
+   "total": 4805,
+   "failed": 344,
+   "failedPct": 7.16,
+   "failures": {
+    "503 1503": 344
+   },
+   "failWindowSec": {
+    "from": 13.3,
+    "to": 30.7
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 159,
+   "p95AfterMs": 182,
+   "maxAfterMs": 567
+  },
+  "read": {
+   "total": 7206,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 2,
+   "p95BeforeMs": 156,
+   "p95AfterMs": 181,
+   "maxAfterMs": 3092
+  },
+  "warmup": {
+   "total": 1490,
+   "failed": 0
+  },
+  "savedButFailed": 0,
+  "problems": []
+ }
+]
