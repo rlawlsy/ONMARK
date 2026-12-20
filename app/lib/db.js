@@ -8,6 +8,7 @@ const { log } = require('./log');
 // 암호화만 하고 인증서를 확인하지 않으면 중간에서 가로챈 가짜 DB에도 붙는다. AWS가 공개한 RDS 인증서로 확인한다.
 const CA_FILE = process.env.DB_CA_FILE || path.join(__dirname, '..', 'certs', 'rds-ap-southeast-2.pem');
 
+const POOL = Number(process.env.DB_POOL || 20);
 const pool = new Pool({
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT || 5432),
@@ -15,10 +16,13 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'onmark',
   ssl: process.env.DB_SSL === 'false' ? false : { ca: fs.readFileSync(CA_FILE, 'utf8') },
-  max: Number(process.env.DB_POOL || 20),
+  max: POOL,
   connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS || 3000),
-  idleTimeoutMillis: 10000,
+  // 쉬어도 닫지 않는다. 닫아 두면 오픈 순간 모든 서버가 한꺼번에 새로 연결해(암호화·비밀번호 확인) 작은 DB가 몇 초 밀린다.
+  idleTimeoutMillis: 0,
+  keepAlive: true,
   statement_timeout: 5000,
+  query_timeout: 7000, // DB 쪽 제한이 먼저다. 연결이 조용히 끊겨 답이 영영 안 올 때만 걸리고, 그 연결은 버린다.
   // 앱이 행사 줄을 잠근 채 멈추면(S1) 그 행사의 신청이 모두 막힌다. DB가 5초 뒤 연결을 끊어 잠금을 푼다.
   idle_in_transaction_session_timeout: 5000,
 });
@@ -64,6 +68,12 @@ async function migrate() {
   }
 }
 
+// 요청을 받기 전에 DB 연결을 미리 다 열어 둔다.
+async function warm() {
+  const opened = await Promise.allSettled(Array.from({ length: POOL }, () => pool.connect()));
+  for (const o of opened) o.value?.release();
+}
+
 // 중간에 오류가 나면 모두 되돌린다.
 async function transaction(work) {
   const c = await pool.connect();
@@ -79,4 +89,4 @@ async function transaction(work) {
   } finally { c.release(broken); } // 되돌리지도 못한 연결은 버린다
 }
 
-module.exports = { pool, migrate, transaction };
+module.exports = { pool, migrate, warm, transaction };

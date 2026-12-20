@@ -75,3 +75,12 @@ test('거래 도중 DB 연결이 끊겨도 서버는 죽지 않고, 멈춘 거�
   });
   assert.deepEqual(out, { code: 0, last: 'SURVIVED 5s' });
 });
+
+test('켜질 때 DB 연결을 미리 열어 두고, 쉬어도 닫지 않는다', async () => {
+  const open = async () => (await env.db.query(
+    "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'fresh'")).rows[0].n;
+  await env.startApp({ PGAPPNAME: 'fresh', DB_POOL: '4' });
+  assert.equal(await open(), 4);
+  await sleep(11_000); // pg의 기본값은 10초 쉬면 닫는다
+  assert.equal(await open(), 4);
+});

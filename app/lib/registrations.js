@@ -17,6 +17,7 @@ const pinHash = (eventId, studentId, pin) =>
   crypto.createHmac('sha256', PIN_SECRET).update(`${eventId}:${studentId}:${pin}`).digest('hex');
 
 // Redis에서 자리를 먼저 잡고 DB에 저장한다. 결과가 keep이 아니면(오류 포함) 잡은 자리를 돌려준다.
+// DB가 자리가 없다고 하면 돌려주지 않는다. Redis 숫자가 실제보다 컸던 것이라, 돌려주면 계속 DB까지 보내게 된다.
 async function gated(kind, eventId, keep, save) {
   let taken = false;
   if (cache.gateOn()) {
@@ -31,7 +32,7 @@ async function gated(kind, eventId, keep, save) {
     r = await save();
     return r;
   } finally {
-    if (taken && r?.result !== keep) await cache.giveBack(kind, eventId);
+    if (taken && r?.result !== keep && r?.result !== cache.KINDS[kind].full) await cache.giveBack(kind, eventId);
   }
 }
 

@@ -143,6 +143,8 @@ async function open() {
   }
   const expect = Math.min(n, Number(opt.seats));
   if (list.registrations.length !== expect) problems.push(`신청 ${expect}명이어야 하는데 ${list.registrations.length}명`);
+  const expectWait = Math.min(n - expect, Number(opt.wait));
+  if (list.waiting.length !== expectWait) problems.push(`대기 ${expectWait}명이어야 하는데 ${list.waiting.length}명`);
   const within = people.filter((p) => p.since <= 3000).length;
   report({
     test: 'open', target: opt.target, people: n, seats: Number(opt.seats), wait: Number(opt.wait), spreadMs: Number(opt.spread),

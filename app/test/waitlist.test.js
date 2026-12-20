@@ -2,7 +2,7 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, sid, tally } = require('./support/harness');
+const { setup, sid, sleep, tally, until } = require('./support/harness');
 
 let env; let a; let b;
 before(async () => {
@@ -98,4 +98,23 @@ test('신청·대기·취소·정원 변경이 뒤섞여도 오류 없이 규칙
   await checkSeats(ev);
   const { rows } = await env.db.query('SELECT count(*)::int AS n, count(DISTINCT ticket_no)::int AS d FROM registrations WHERE event_id=$1', [ev]);
   assert.equal(rows[0].n, rows[0].d);
+});
+
+test('마지막 자리가 저장되는 중에 대기를 눌러도 대기 자리를 모두 쓴다', async () => {
+  const ev = await env.createEvent(1, -1000, 3);
+  const lock = await env.db.connect(); // DB 저장이 밀린 상태를 만든다: 행사 줄을 잠가 아무도 저장하지 못하게 한다
+  let last; let waits;
+  try {
+    await lock.query('BEGIN');
+    await lock.query('SELECT 1 FROM events WHERE id=$1 FOR UPDATE', [ev]);
+    last = a.register(ev, sid(1));
+    await until(async () => (await env.redis.get(`seats:${ev}`)) === '0', 5000, '자리가 잡히지 않음');
+    assert.equal((await a.register(ev, sid(2))).body.result, 'SOLD_OUT'); // DB에는 아직 한 자리가 남아 있다
+    waits = [2, 3, 4].map((n) => a.wait(ev, sid(n)));
+    await sleep(300);
+  } finally { await lock.query('COMMIT'); lock.release(); }
+  assert.equal((await last).body.result, 'OK');
+  assert.deepEqual(tally(await Promise.all(waits)), { WAITING: 3 });
+  assert.equal((await a.wait(ev, sid(5))).body.result, 'WAIT_FULL');
+  await checkSeats(ev);
 });

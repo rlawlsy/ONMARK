@@ -53,9 +53,10 @@ function setJson(key, value) {
 // -1이 남는 일이 없으므로 Lua로 묶는다.
 const KINDS = {
   seats: { full: 'SOLD_OUT', left: 'remaining' },
-  // 빈자리가 생긴 순간에 대기를 누르면 DB가 바로 신청으로 바꿔 주도록 통과시킨다.
-  waits: { full: 'WAIT_FULL', left: `(CASE WHEN remaining > 0 THEN remaining
-    ELSE greatest(wait_limit - (SELECT count(*) FROM waitlist w WHERE w.event_id = events.id), 0) END)::int` },
+  // 남은 자리도 더한다. 빈자리가 생긴 순간에 대기를 누르면 DB가 바로 신청으로 바꿔 주기 때문이다. 남은 자리만 넣으면
+  // 안 된다. 마지막 자리들이 DB에 저장되는 중일 수 있어, 대기 자리가 있는데도 마감이라고 답하게 된다.
+  waits: { full: 'WAIT_FULL', left: `(remaining
+    + greatest(wait_limit - (SELECT count(*) FROM waitlist w WHERE w.event_id = events.id), 0))::int` },
 };
 const TAKE = `local v = redis.call('GET', KEYS[1])
 if not v then return 'EMPTY' end
@@ -113,6 +114,6 @@ async function dropAll() {
 }
 
 module.exports = {
-  CACHE_ENABLED, REDIS_GATE, LIST, eventKey, client: () => redis, isReady: () => ready,
+  CACHE_ENABLED, REDIS_GATE, KINDS, LIST, eventKey, client: () => redis, isReady: () => ready,
   getJson, setJson, once, gateOn, take, giveBack, dropEvent, dropAll,
 };

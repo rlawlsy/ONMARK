@@ -3,7 +3,7 @@
 const http = require('http');
 const crypto = require('crypto');
 const { log, INSTANCE, VERSION } = require('./lib/log');
-const { pool, migrate } = require('./lib/db');
+const { pool, migrate, warm } = require('./lib/db');
 const cache = require('./lib/cache');
 const events = require('./lib/events');
 const registrations = require('./lib/registrations');
@@ -189,6 +189,7 @@ async function start() {
       await new Promise((r) => setTimeout(r, 3000));
     }
   }
+  await warm();
   server.listen(PORT, process.env.HOST, () => log('listening', { port: PORT, cache: cache.CACHE_ENABLED, gate: cache.REDIS_GATE }));
 }
 
