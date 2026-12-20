@@ -24,12 +24,13 @@ class HttpError extends Error {
 }
 
 function send(res, code, body, headers = {}) {
-  const raw = Buffer.isBuffer(body);
+  const data = Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body));
   res.writeHead(code, {
     'content-type': 'application/json', 'cache-control': 'no-store',
+    'content-length': data.length, // 길이를 알려 주지 않으면 CloudFront가 압축하지 않는다.
     'x-instance': INSTANCE, 'x-content-type-options': 'nosniff', ...headers,
   });
-  res.end(raw ? body : JSON.stringify(body));
+  res.end(data);
 }
 
 async function readBody(req) {
@@ -154,15 +155,16 @@ const ROUTES = [
 
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://x');
+  const method = req.method === 'HEAD' ? 'GET' : req.method; // HEAD는 GET과 같은 답에서 내용만 뺀다(Node가 뺀다).
   const started = Date.now();
   try {
-    for (const [method, pattern, handle] of ROUTES) {
-      const m = req.method === method && pathname.match(pattern);
+    for (const [allowed, pattern, handle] of ROUTES) {
+      const m = method === allowed && pathname.match(pattern);
       if (!m) continue;
       if (pathname.startsWith('/api/events') || pathname === '/api/my') stats.add('all');
       return await handle(req, res, Number(m[1]));
     }
-    const file = req.method === 'GET' && files.find(pathname);
+    const file = method === 'GET' && files.find(pathname);
     if (file) return send(res, 200, file.body, file.headers);
     send(res, 404, { error: 'not_found' });
   } catch (e) {

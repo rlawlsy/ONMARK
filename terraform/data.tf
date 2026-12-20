@@ -9,8 +9,9 @@ resource "aws_db_parameter_group" "pg" {
   family = "postgres16"
 
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot" # AWS가 알려 주는 값과 맞춰 plan에 가짜 차이가 나지 않게 한다
   }
 
   parameter {

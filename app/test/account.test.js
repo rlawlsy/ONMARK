@@ -112,3 +112,12 @@ test('PIN_SECRET이 없으면 서버가 시작하지 않는다', () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PIN_SECRET: '' }, timeout: 10_000 });
   assert.equal(r.status, 1);
 });
+
+test('응답에 길이를 적어 CloudFront가 압축할 수 있게 하고, HEAD에는 내용 없이 같은 답을 한다', async () => {
+  const get = await fetch(`${app.base}/api/events`);
+  assert.equal(Number(get.headers.get('content-length')), (await get.arrayBuffer()).byteLength);
+  const head = await fetch(`${app.base}/healthz`, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.ok(Number(head.headers.get('content-length')) > 0);
+  assert.equal(await head.text(), '');
+});

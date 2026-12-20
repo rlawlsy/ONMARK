@@ -77,13 +77,18 @@ async function admin(method, url, body) {
 const newEvent = (capacity, waitLimit, opensAt) =>
   admin('POST', '/api/admin/events', { title: `시험 ${dir.split(path.sep).pop()}`.slice(0, 60), capacity, waitLimit, opensAt: opensAt.toISOString() });
 
+// K6_BIN이 있으면 설치된 k6로, 없으면 도구 컨테이너로 돌린다. 수천 명이면 Docker Desktop의 네트워크가 먼저 막혀 K6_BIN이 필요하다.
 function k6(script, env) {
-  const all = { BASE: T.k6Base || T.base, SID_BASE: runId * 10_000, OUT: `/w/${dir}/summary.json`.replaceAll('\\', '/'), ...env };
-  const args = ['run', '--rm', ...T.k6Net.split(' ').filter(Boolean), '--ulimit', 'nofile=65536', '-v', `${ROOT}:/w`, '-w', '/w',
-    ...Object.entries(all).flatMap(([k, v]) => ['-e', `${k}=${v}`]), K6, 'run', '--quiet', '--no-color',
-    '--log-format', 'raw', '--console-output', `/w/${dir}/requests.jsonl`.replaceAll('\\', '/'), `tests/${script}`];
-  const child = spawn('docker', args, { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'] });
-  return new Promise((ok, no) => child.on('exit', (c) => (c === 0 ? ok() : no(new Error(`k6 종료 코드 ${c}`)))));
+  const native = process.env.K6_BIN;
+  const out = (f) => `${native ? ROOT : '/w'}/${dir}/${f}`.replaceAll('\\', '/');
+  const all = { BASE: (!native && T.k6Base) || T.base, SID_BASE: runId * 10_000, OUT: out('summary.json'), ...env };
+  const args = ['run', '--quiet', '--no-color', ...Object.entries(all).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
+    '--log-format', 'raw', '--console-output', out('requests.jsonl'), `tests/${script}`];
+  const docker = ['run', '--rm', ...T.k6Net.split(' ').filter(Boolean), '--ulimit', 'nofile=65536', '-v', `${ROOT}:/w`, '-w', '/w', K6];
+  // 요청이 실패할 때마다 나오는 경고는 화면 대신 파일에 남긴다(결과는 requests.jsonl에 있다).
+  const err = fs.openSync(path.join(ROOT, dir, 'k6.log'), 'w');
+  const child = spawn(native || 'docker', native ? args : [...docker, ...args], { cwd: ROOT, stdio: ['ignore', 'inherit', err] });
+  return new Promise((ok, no) => child.on('exit', (c) => (c === 0 ? ok() : no(new Error(`k6 종료 코드 ${c} (${dir}/k6.log)`)))));
 }
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, dir, f), 'utf8'));
 const readLines = () => fs.readFileSync(path.join(ROOT, dir, 'requests.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
@@ -113,7 +118,8 @@ async function open() {
   const opensAt = new Date(Date.now() + (Number(opt.ramp) + 12) * 1000);
   const { event } = await newEvent(Number(opt.seats), Number(opt.wait), opensAt);
   const html = await (await fetch(`${T.base}/e/${event.id}`)).text();
-  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  // AWS에서는 화면 파일을 CloudFront가 준다. 시험 PC 한 대로 수천 명분을 받으면 서버가 아니라 이 PC의 인터넷이 먼저 막히므로 뺀다.
+  const assets = opt.target === 'aws' ? [] : [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
   log(`행사 ${event.id}: ${n}명, 정원 ${opt.seats}, 대기 ${opt.wait}`);
   await k6('open.js', { EVENT: event.id, N: n, RAMP: opt.ramp, SPREAD: opt.spread, OPENS: opensAt.getTime(), ASSETS: assets.join(',') });
   const k = readJson('summary.json');

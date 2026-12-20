@@ -49,13 +49,16 @@ resource "aws_ecs_task_definition" "app" {
     name                   = "app"
     image                  = "${data.aws_ecr_repository.app.repository_url}:${var.image_tag}"
     essential              = true
-    portMappings           = [{ containerPort = 8080, protocol = "tcp" }]
+    portMappings           = [{ containerPort = 8080, hostPort = 8080, protocol = "tcp" }]
     environment            = [for k, v in local.container_env : { name = k, value = tostring(v) }]
     secrets                = [for k, arn in local.container_secrets : { name = k, valueFrom = arn }]
     readonlyRootFilesystem = !var.chaos_exec # 원격 명령(장애 시험용)은 파일을 써야 해서 둘을 같이 켤 수 없다.
-    linuxParameters        = { initProcessEnabled = true, capabilities = { drop = var.chaos_exec ? [] : ["ALL"] } }
+    linuxParameters        = { initProcessEnabled = true, capabilities = { add = [], drop = var.chaos_exec ? [] : ["ALL"] } }
     ulimits                = [{ name = "nofile", softLimit = 65536, hardLimit = 65536 }]
     stopTimeout            = 30
+    mountPoints            = [] # 아래 셋은 AWS가 채우는 기본값. 적어 두지 않으면 plan마다 차이로 나온다
+    volumesFrom            = []
+    systemControls         = []
     logConfiguration = {
       logDriver = "awslogs"
       options = {
