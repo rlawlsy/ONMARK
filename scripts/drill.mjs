@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 시험 도구. 시험용 행사를 만들고, 부하나 장애를 넣고, 끝나면 DB의 명단과 사용자가 들은 답을 맞춰 본다.
 //   node scripts/drill.mjs open  --n 3000 --seats 300 --wait 100
-//   node scripts/drill.mjs fault --kind freeze|redis|db|deploy [--version <커밋>] [--secs 180]
+//   node scripts/drill.mjs fault --kind none|freeze|redis|db|deploy [--version <커밋>] [--secs 180]
 // --target lab(기본): tests/lab의 축소판   --target aws: terraform으로 켠 서비스
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -31,7 +31,7 @@ const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);
 // ---------- 시험 대상 ----------
 const compose = 'docker compose -f tests/lab/compose.yml';
 const lab = () => ({
-  base: 'http://127.0.0.1:18100', k6Base: 'http://lb', k6Net: '--network onmark-lab_default', token: 'lab-admin', secs: 90,
+  base: 'http://127.0.0.1:18100', k6Base: 'http://lb', k6Net: '--network onmark-lab_default', token: 'lab-admin', secs: 120,
   async prepare() {
     const toxics = 'http://127.0.0.1:18474/proxies/pg/toxics';
     await fetch(`${toxics}/far`, { method: 'DELETE' });
@@ -48,7 +48,7 @@ const aws = () => {
   const tf = process.env.TF_DIR || 'terraform';
   const out = (k) => sh(`terraform -chdir="${tf}" output -raw ${k}`);
   return {
-    base: out('service_url'), k6Net: '', secs: 240, async prepare() {},
+    base: out('service_url'), k6Net: '', secs: 270, async prepare() {},
     token: sh(`aws secretsmanager get-secret-value --secret-id ${out('admin_secret_arn')} --query SecretString --output text`),
     faults: {
       freeze: async () => {
@@ -154,6 +154,7 @@ async function open() {
 
 // ---------- 장애 시험 ----------
 async function fault() {
+  T.faults.none = async () => {}; // 기준선. 장애 없이도 나는 실패(인터넷·시험 PC)가 얼마인지 잰다.
   const inject = T.faults[opt.kind];
   if (!inject) throw new Error(`--kind는 ${Object.keys(T.faults).join(', ')} 중 하나`);
   if (opt.kind === 'deploy' && !/^[0-9a-f]{40}$/.test(opt.version || '')) throw new Error('--version <커밋 40자>가 필요합니다');
@@ -161,12 +162,16 @@ async function fault() {
   const { event } = await newEvent(10_000, 0, new Date(Date.now() - 1000));
   log(`행사 ${event.id}: ${secs}초 동안 신청 초당 ${opt.writes}건, 조회 초당 ${opt.reads}건`);
   const load = k6('fault.js', { EVENT: event.id, SECS: secs, WRITES: opt.writes, READS: opt.reads });
-  await wait(20_000);
+  const begin = Date.now();
+  await wait(50_000);
   const at = Date.now();
   log(`장애 넣기: ${opt.kind}`);
   const injected = inject();
   await Promise.all([load, injected]);
-  const rows = readLines();
+  // 처음 30초는 연결을 여는 때라 시험 PC 쪽에서 끊김이 섞인다(장애를 안 넣어도 남). 따로 세고 결과에서는 뺀다.
+  const everything = readLines();
+  const rows = everything.filter((r) => r.t >= begin + 30_000);
+  const warmup = everything.filter((r) => r.t < begin + 30_000);
   const isBad = (r) => r.status === 0 || r.status >= 500;
   const part = (kind) => {
     const all = rows.filter((r) => r.kind === kind);
@@ -177,12 +182,14 @@ async function fault() {
     const before = all.filter((r) => !isBad(r) && r.t < at).map((r) => r.ms).sort((a, b) => a - b);
     const p95 = (a) => a[Math.floor(a.length * 0.95)] ?? null;
     return { total: all.length, failed: sent.length, failedPct: +(100 * sent.length / all.length).toFixed(2),
+      // 0은 응답을 못 받은 것(code는 k6 오류 번호, 1220 = 연결 끊김), 나머지는 서버나 CloudFront가 준 5xx
+      failures: all.filter(isBad).reduce((m, r) => { const k = `${r.status}${r.code ? ` ${r.code}` : ''}`; m[k] = (m[k] || 0) + 1; return m; }, {}),
       failWindowSec: sent.length ? { from: +Math.min(...sent).toFixed(1), to: +Math.max(...ends).toFixed(1) } : null,
       slowOver3s: ms.filter((x) => x > 3000).length, p95BeforeMs: p95(before), p95AfterMs: p95(ms), maxAfterMs: ms.at(-1) ?? null };
   };
   const list = await admin('GET', `/api/admin/events/${event.id}/registrations`);
   const saved = new Set(list.registrations.map((r) => r.studentId));
-  const writes = rows.filter((r) => r.kind === 'write');
+  const writes = everything.filter((r) => r.kind === 'write');
   const problems = checkList(list);
   const lost = writes.filter((r) => r.status === 201 && !saved.has(r.sid)).length;
   if (lost) problems.push(`신청됐다고 들었는데 명단에 없는 사람 ${lost}명`);
@@ -191,6 +198,7 @@ async function fault() {
   if (dropped) problems.push(`부하를 ${dropped}건 못 보냄(시험 도구 한계)`);
   report({
     test: 'fault', kind: opt.kind, target: opt.target, secs, injectedAt: new Date(at).toISOString(), write: part('write'), read: part('read'),
+    warmup: { total: warmup.length, failed: warmup.filter(isBad).length },
     savedButFailed: writes.filter((r) => isBad(r) && saved.has(r.sid)).length, problems,
   });
 }

@@ -45,6 +45,10 @@ variables {
 
 run "default" {
   assert {
+    condition     = one([for o in aws_cloudfront_distribution.main.origin : o.vpc_origin_config[0].origin_keepalive_timeout if o.origin_id == "alb"]) < aws_lb.main.idle_timeout
+    error_message = "CloudFront가 연결을 잡아 두는 시간은 ALB가 닫는 시간보다 짧아야 한다(같으면 502)"
+  }
+  assert {
     condition     = jsondecode(aws_ecs_task_definition.app.container_definitions)[0].readonlyRootFilesystem
     error_message = "평소에는 컨테이너가 읽기 전용이어야 한다"
   }

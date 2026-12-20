@@ -11,7 +11,7 @@ const at = (name, rate) => ({
 export const options = { discardResponseBodies: true, scenarios: { write: at('write', __ENV.WRITES), read: at('read', __ENV.READS) } };
 
 function record(kind, sid, t, r) {
-  console.log(JSON.stringify({ kind, sid, t, ms: Math.round(r.timings.duration), status: r.status }));
+  console.log(JSON.stringify({ kind, sid, t, ms: Math.round(r.timings.duration), status: r.status, code: r.error_code || undefined }));
 }
 export function write() {
   const sid = String(Number(__ENV.SID_BASE) + exec.scenario.iterationInTest);

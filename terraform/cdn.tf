@@ -48,7 +48,7 @@ resource "aws_cloudfront_distribution" "main" {
     domain_name = aws_lb.main.dns_name
     vpc_origin_config {
       vpc_origin_id            = aws_cloudfront_vpc_origin.alb.id
-      origin_keepalive_timeout = 60
+      origin_keepalive_timeout = 50 # ALB idle_timeout(60)보다 짧게. 같으면 ALB가 닫는 순간 요청이 실려 502가 난다
       origin_read_timeout      = 30
     }
   }

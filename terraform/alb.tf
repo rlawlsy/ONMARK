@@ -95,7 +95,7 @@ resource "aws_lb" "main" {
   security_groups            = [aws_security_group.alb.id]
   subnets                    = aws_subnet.app[*].id
   drop_invalid_header_fields = true
-  idle_timeout               = 60
+  idle_timeout               = 60 # CloudFront(50) < ALB(60) < 앱 keepAliveTimeout(65): 항상 요청을 보내는 쪽이 먼저 닫는다
 
   access_logs {
     bucket  = aws_s3_bucket.alb_logs.id
