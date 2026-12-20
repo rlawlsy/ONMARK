@@ -19,8 +19,12 @@ const pool = new Pool({
   connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS || 3000),
   idleTimeoutMillis: 10000,
   statement_timeout: 5000,
+  // 앱이 행사 줄을 잠근 채 멈추면(S1) 그 행사의 신청이 모두 막힌다. DB가 5초 뒤 연결을 끊어 잠금을 푼다.
+  idle_in_transaction_session_timeout: 5000,
 });
 pool.on('error', (e) => log('pg_pool_error', { msg: e.message }));
+// 거래 중간에 DB가 끊기면(예비 DB로 넘어갈 때) 이 오류를 아무도 듣지 않아 프로세스가 죽는다. 듣기만 하면 그 요청만 실패한다.
+pool.on('connect', (c) => c.on('error', (e) => log('pg_client_error', { msg: e.message })));
 
 // 서버 여러 대가 동시에 떠도 한 대씩 실행되도록 잠그고 만든다.
 async function migrate() {
@@ -63,15 +67,16 @@ async function migrate() {
 // 중간에 오류가 나면 모두 되돌린다.
 async function transaction(work) {
   const c = await pool.connect();
+  let broken;
   try {
     await c.query('BEGIN');
     const r = await work(c);
     await c.query('COMMIT');
     return r;
   } catch (e) {
-    await c.query('ROLLBACK').catch(() => {});
+    await c.query('ROLLBACK').catch((err) => { broken = err; });
     throw e;
-  } finally { c.release(); }
+  } finally { c.release(broken); } // 되돌리지도 못한 연결은 버린다
 }
 
 module.exports = { pool, migrate, transaction };

@@ -41,24 +41,26 @@ function duplicate(e) {
 }
 
 // 자리가 있으면 하나 줄이고 번호표를 만든다. 번호는 행사마다 1부터 오르고, 취소돼도 다시 쓰지 않는다.
-async function takeSeat(c, eventId, studentId, hash) {
-  const { rows } = await c.query(
-    `UPDATE events SET remaining = remaining - 1, issued = issued + 1
-     WHERE id=$1 AND remaining > 0 AND opens_at <= now() AND closed_at IS NULL RETURNING issued`, [eventId]);
-  if (!rows.length) return null;
-  await c.query('INSERT INTO registrations (event_id, student_id, pin_hash, ticket_no) VALUES ($1,$2,$3,$4)',
-    [eventId, studentId, hash, rows[0].issued]);
-  return rows[0].issued;
+// 한 문장으로 보내야 한다. 나눠 보내면 DB와 오가는 동안 행사 줄을 계속 잠그고 있어, 오픈 순간 모두가 그만큼씩 줄을 선다.
+async function takeSeat(db, eventId, studentId, hash) {
+  const { rows } = await db.query(
+    `WITH seat AS (
+       UPDATE events SET remaining = remaining - 1, issued = issued + 1
+       WHERE id=$1 AND remaining > 0 AND opens_at <= now() AND closed_at IS NULL RETURNING issued
+     )
+     INSERT INTO registrations (event_id, student_id, pin_hash, ticket_no)
+     SELECT $1, $2, $3, issued FROM seat RETURNING ticket_no AS "ticketNo"`, [eventId, studentId, hash]);
+  return rows[0]?.ticketNo ?? null;
 }
 
-const register = (eventId, studentId, pin) => gated('seats', eventId, 'OK', () => transaction(async (c) => {
-  const ticketNo = await takeSeat(c, eventId, studentId, pinHash(eventId, studentId, pin));
+const register = (eventId, studentId, pin) => gated('seats', eventId, 'OK', async () => {
+  const ticketNo = await takeSeat(pool, eventId, studentId, pinHash(eventId, studentId, pin));
   if (ticketNo) return { result: 'OK', ticketNo };
-  const { rows } = await c.query(
+  const { rows } = await pool.query(
     'SELECT opens_at > now() AS early, closed_at IS NOT NULL AS closed FROM events WHERE id=$1', [eventId]);
   if (!rows.length) return { result: 'NOT_FOUND' };
   return { result: rows[0].closed ? 'CLOSED' : rows[0].early ? 'NOT_OPEN' : 'SOLD_OUT' };
-}).catch(duplicate));
+}).catch(duplicate);
 
 const joinWaitlist = (eventId, studentId, pin) => gated('waits', eventId, 'WAITING', () => transaction(async (c) => {
   const { rows } = await c.query(

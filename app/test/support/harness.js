@@ -139,7 +139,8 @@ async function setup(fileNo) {
     await admin.end();
   }
 
-  return { startApp, createEvent, state, close, db, redis, dbProxy, redisProxy };
+  const dbEnv = { DB_HOST: PG.host, DB_PORT: String(PG.port), DB_USER: PG.user, DB_PASSWORD: PG.password, DB_NAME: dbName, DB_SSL: 'false' };
+  return { startApp, createEvent, state, close, db, redis, dbProxy, redisProxy, dbEnv };
 }
 
 async function post(base, path, body) {

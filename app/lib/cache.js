@@ -22,6 +22,13 @@ if (process.env.REDIS_URL) {
   redis.connect().catch((e) => log('redis_connect_fail', { msg: e.message }));
 }
 
+// 같은 것을 동시에 여럿이 찾으면 한 번만 찾아 나눠 쓴다. 값이 만료된 순간이나 오픈 순간에 모두가 DB로 몰리지 않게 한다.
+const running = new Map();
+function once(key, load) {
+  if (!running.has(key)) running.set(key, load().finally(() => running.delete(key)));
+  return running.get(key);
+}
+
 // ---------- 행사 캐시 ----------
 const LIST = 'cache:events';
 const eventKey = (id) => `cache:event:${id}`;
@@ -63,21 +70,27 @@ return 1`;
 
 const gateOn = () => REDIS_GATE && ready;
 
+// DB 값으로 키를 채운다. 없는 행사면 false.
+async function fill(kind, eventId) {
+  const { rows } = await pool.query(
+    `SELECT ${KINDS[kind].left} AS left_n, closed_at IS NOT NULL AS closed,
+       ceil(extract(epoch FROM opens_at - now()) * 1000)::float8 AS wait_ms
+     FROM events WHERE id=$1`, [eventId]);
+  if (!rows.length) return false;
+  const { left_n: left, closed, wait_ms: waitMs } = rows[0];
+  const ttl = SEAT_TTL_SEC * 1000;
+  // 오픈 전 표시는 오픈 시각까지만 남겨, 열리는 순간 자리 수로 바뀌게 한다.
+  const [value, px] = closed ? ['CLOSED', ttl] : waitMs > 0 ? ['NOT_OPEN', Math.min(waitMs, ttl)] : [String(left), ttl];
+  await redis.set(`${kind}:${eventId}`, value, { NX: true, PX: px });
+  return true;
+}
+
 async function take(kind, eventId) {
   const key = `${kind}:${eventId}`;
   for (let i = 0; i < 3; i++) {
     const r = await redis.eval(TAKE, { keys: [key], arguments: [KINDS[kind].full] });
     if (r !== 'EMPTY') return r;
-    const { rows } = await pool.query(
-      `SELECT ${KINDS[kind].left} AS left_n, closed_at IS NOT NULL AS closed,
-         ceil(extract(epoch FROM opens_at - now()) * 1000)::float8 AS wait_ms
-       FROM events WHERE id=$1`, [eventId]);
-    if (!rows.length) return 'NOT_FOUND';
-    const { left_n: left, closed, wait_ms: waitMs } = rows[0];
-    const ttl = SEAT_TTL_SEC * 1000;
-    // 오픈 전 표시는 오픈 시각까지만 남겨, 열리는 순간 자리 수로 바뀌게 한다.
-    const [value, px] = closed ? ['CLOSED', ttl] : waitMs > 0 ? ['NOT_OPEN', Math.min(waitMs, ttl)] : [String(left), ttl];
-    await redis.set(key, value, { NX: true, PX: px });
+    if (!await once(key, () => fill(kind, eventId))) return 'NOT_FOUND';
   }
   return 'OK'; // 키가 계속 비면 DB 판정에 맡긴다.
 }
@@ -101,5 +114,5 @@ async function dropAll() {
 
 module.exports = {
   CACHE_ENABLED, REDIS_GATE, LIST, eventKey, client: () => redis, isReady: () => ready,
-  getJson, setJson, gateOn, take, giveBack, dropEvent, dropAll,
+  getJson, setJson, once, gateOn, take, giveBack, dropEvent, dropAll,
 };

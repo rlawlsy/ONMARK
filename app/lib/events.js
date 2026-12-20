@@ -10,13 +10,32 @@ const COLUMNS = `id, title, place, held_at AS "heldAt", capacity, remaining, ope
 const DETAIL = `${COLUMNS}, description`;
 const MISSING = { status: 404, error: '없는 행사입니다' };
 
+// 마지막으로 받은 값을 서버마다 기억해 두고, DB가 멈춘 동안에는 그 값을 보여 준다(보는 화면에만 쓰고 신청 판정에는 쓰지 않는다).
+const STALE_MAX_MS = 5 * 60_000;
+const RETRY_DB_MS = 2000; // DB가 방금 실패했으면 이 시간 동안은 묻지 않는다. 물을 때마다 사용자가 몇 초씩 기다리기 때문이다.
+const last = new Map(); // key → { value, at, failedAt }
+const remember = (key, value) => (value ? last.set(key, { value, at: Date.now(), failedAt: 0 }) : last.delete(key));
+
 async function cached(key, load) {
   const hit = await cache.getJson(key);
-  if (hit) { stats.cacheHit++; return { value: hit, cache: 'HIT' }; }
+  if (hit) { stats.cacheHit++; remember(key, hit); return { value: hit, cache: 'HIT' }; }
   stats.cacheMiss++;
-  const value = await load();
-  if (value) cache.setJson(key, value);
-  return { value, cache: 'MISS' };
+  const old = last.get(key);
+  const usable = old && Date.now() - old.at < STALE_MAX_MS;
+  if (usable && Date.now() - old.failedAt < RETRY_DB_MS) return { value: old.value, cache: 'STALE' };
+  try {
+    const value = await cache.once(key, async () => {
+      const fresh = await load();
+      if (fresh) cache.setJson(key, fresh);
+      remember(key, fresh);
+      return fresh;
+    });
+    return { value, cache: 'MISS' };
+  } catch (e) {
+    if (!usable) throw e;
+    old.failedAt = Date.now();
+    return { value: old.value, cache: 'STALE' };
+  }
 }
 
 async function getEventFresh(id) {
