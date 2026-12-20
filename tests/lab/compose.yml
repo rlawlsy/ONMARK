@@ -1,0 +1,55 @@
+# AWS에 올리기 전에 시험 도구와 앱을 돌려 보는 축소판. 컨테이너 크기와 헬스 체크 값은 terraform과 같게 맞췄다.
+# DB까지의 거리(다른 가용 영역, 예비 DB까지 저장하는 시간)는 왕복 2ms 지연으로 흉내 낸다. 실제 AWS 값이 아니다.
+# 실행: docker compose -f tests/lab/compose.yml up -d --build --wait
+name: onmark-lab
+services:
+  pg:
+    image: postgres:16.16-alpine
+    environment: { POSTGRES_PASSWORD: lab, POSTGRES_DB: onmark }
+    command: postgres -c max_connections=112
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"], interval: 1s, retries: 30 }
+  redis:
+    image: redis:7.4.12-alpine
+  far-db: # DB 앞에서 지연을 넣는다
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: -host=0.0.0.0 -config=/toxiproxy.json
+    volumes: ["./toxiproxy.json:/toxiproxy.json:ro"]
+    ports: ["127.0.0.1:18474:8474"]
+    depends_on: { pg: { condition: service_healthy } }
+  app1: &app
+    image: onmark:lab
+    build: { context: ../../app, args: { APP_VERSION: lab } }
+    environment: &env
+      DB_HOST: far-db
+      DB_USER: postgres
+      DB_PASSWORD: lab
+      DB_SSL: "false"
+      DB_POOL: "10"
+      REDIS_URL: redis://redis:6379
+      ADMIN_TOKEN: lab-admin
+      PIN_SECRET: lab-only-pin-secret
+      INSTANCE_ID: app1
+    cpus: 0.5
+    mem_limit: 1g
+    read_only: true
+    init: true
+    ulimits: { nofile: 65536 }
+    depends_on: [far-db, redis]
+  app2:
+    <<: *app
+    environment: { <<: *env, INSTANCE_ID: app2 }
+  # 큰 오픈에 대비해 미리 늘린 상태(terraform의 task_min = 4): --profile scaled
+  app3:
+    <<: *app
+    profiles: [scaled]
+    environment: { <<: *env, INSTANCE_ID: app3 }
+  app4:
+    <<: *app
+    profiles: [scaled]
+    environment: { <<: *env, INSTANCE_ID: app4 }
+  lb:
+    image: haproxy:3.2.4-alpine
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    ports: ["127.0.0.1:18100:80"]
+    ulimits: { nofile: 65536 }
+    depends_on: [app1, app2]

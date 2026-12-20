@@ -35,12 +35,14 @@
 | GitHub Actions: checkout, setup-node, upload-artifact, download-artifact, configure-aws-credentials | v7.0.1, v7.2.0, v7.0.2, v8.0.2, v6.3.3(커밋으로 고정) | MIT | https://github.com/actions , https://github.com/aws-actions |
 | GitHub Actions: setup-terraform | v4.0.1(커밋으로 고정) | MPL-2.0 | https://github.com/hashicorp/setup-terraform |
 | jmespath(배포 스크립트 시험에만) | 1.1.0 | MIT | https://github.com/jmespath/jmespath.py |
+| HAProxy, Toxiproxy(축소판 `tests/lab`에만) | 3.2.4, 2.12.0 | GPL-2.0, MIT | https://github.com/haproxy/haproxy , https://github.com/Shopify/toxiproxy |
+| AWS CLI, Session Manager plugin(장애 시험에만) | 2.44.5, 1.2.936.0 | Apache-2.0 | https://github.com/aws/aws-cli , https://github.com/aws/session-manager-plugin |
 | Mermaid (리포트 PDF 도식 렌더링) | 11 | MIT | https://github.com/mermaid-js/mermaid |
 
 **AGPL-3.0(k6) 확인**: k6는 공식 Docker 이미지를 그대로 실행해 부하만 만들었고, 수정하거나 재배포하거나 네트워크 서비스로 제공하지 않았으므로 소스 공개 의무가 생기지 않습니다. 시험 스크립트(`tests/*.js`)는 직접 작성했습니다.
 
 ## 관리형 서비스(AWS)
-Amazon Linux 2023 AMI, Amazon RDS for PostgreSQL 16, Amazon ElastiCache for Redis 7.1, ALB, Secrets Manager, CloudWatch를 AWS 이용 약관에 따라 사용했습니다.
+Amazon ECS(Fargate), ECR, CloudFront, Amazon RDS for PostgreSQL 16, Amazon ElastiCache for Redis 7.1, ALB, Secrets Manager, CloudWatch를 AWS 이용 약관에 따라 사용했습니다.
 
 ## 데이터
 실제 개인정보를 쓰지 않았습니다. 학번은 시험 중 무작위로 만든 8자리 숫자이고, 행사 이름은 예시입니다. 서비스 이름 "온마크(Onmark)"는 2026-12-19에 간단히 검색해 같은 이름의 서비스를 찾지 못했습니다(상표 조사는 하지 않음).

@@ -80,8 +80,8 @@ flowchart LR
 ├─ app/          # 신청 서버(Node.js, pg, redis): server.js, lib/, test/
 │  └─ web/       # 학생·학생회 화면(React, TypeScript), test/(Chrome 화면 테스트)
 ├─ terraform/    # 인프라 코드, policy/(Conftest), bootstrap/(이미지 저장소와 배포 권한, 계속 유지)
-├─ tests/        # k6 부하 스크립트, 배포 스크립트 모의 시험
-├─ scripts/      # 배포, plan 정책 검사, DB 페일오버, PITR 훈련, 집계
+├─ tests/        # k6 시나리오, lab/(AWS 축소판), 배포 스크립트 모의 시험
+├─ scripts/      # 배포, plan 정책 검사, drill(오픈·장애 시험), PITR 훈련
 ├─ scenarios/    # 1차 과제의 장애 기록 S1, S4(타임라인·전후 수치·포스트모템)
 ├─ evidence/     # 정적 분석·정책·지표 그래프·가용성·비용·재현 근거
 └─ .github/workflows/   # iac-check(검사 → 배포), rollback(손으로 되돌리기)
@@ -105,8 +105,11 @@ terraform init
 terraform apply tfplan                          # plan을 사람이 확인한 뒤
 terraform output service_url                    # 서비스 주소
 
-# 3. 시험
-../scripts/k6.sh tests/rush.js run1 -e BASE=$(terraform output -raw service_url) -e PEAK=300
+# 3. 시험(저장소 맨 위에서). 큰 오픈 전에는 컨테이너를 1 vCPU 4개로 미리 늘린다
+#    (plan-check.sh -var task_cpu=1024 -var task_memory=2048 -var task_min=4 → apply → deploy.sh)
+node scripts/drill.mjs open  --target aws --n 3000
+node scripts/drill.mjs fault --target aws --kind redis|db|freeze
+node scripts/drill.mjs fault --target aws --kind deploy --version $(scripts/bad-version.sh bug <정상 커밋>)
 
 # 4. 끄기(bootstrap은 남겨 둔다)
 ../scripts/plan-check.sh -destroy && terraform apply tfplan
@@ -127,6 +130,25 @@ cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PAS
 > **AWS 배포 상태**: 이미지 저장소와 배포 권한(`bootstrap/`)은 AWS에 있고, main의 이미지가 자동으로 올라갑니다. 서비스는 요금 때문에 시험할 때만 켭니다(아직 켜기 전).
 
 `scenarios/`의 기록은 1차 과제(EC2 구성) 때의 것이고, 재현 스크립트는 [과제 저장소](https://github.com/rlawlsy/seonchak-infra)에 있습니다.
+
+### 오픈과 장애 시험
+`scripts/drill.mjs`는 학생처럼 움직입니다. 페이지를 열어 두고 기다리다가 열리면 1초 안에 한꺼번에 누르고, 매진이면 대기를 신청하고, 응답이 끊기면 저장됐는지 확인한 뒤 다시 누릅니다. 끝나면 DB의 명단과 사용자가 들은 답을 한 명씩 맞춰 봅니다.
+
+AWS에 올리기 전에 축소판(`tests/lab`: 앱 2개, 로드밸런서, DB 왕복 2ms 지연)에서 먼저 돌려 아래 문제를 찾아 고쳤습니다. 축소판에서 잰 값이라 AWS 결과와는 다를 수 있습니다.
+
+| 시험 | 고치기 전 | 고친 뒤 | 원인과 조치 |
+|---|---|---|---|
+| 500명 오픈, 3초 안에 답 들음 | 76% (실패 49건) | **100%** (실패 0건) | 신청 하나가 행사 줄을 잠근 채 DB와 네 번 오감 → 한 문장으로 저장. 오픈 순간 모두가 DB에 자리를 물음 → 서버마다 한 번만 |
+| 3,000명 오픈, 3초 안에 답 들음 | 59% (실패 2,211건) | **100%** (실패 0건) | 위 조치 뒤 병목은 앱 CPU(0.5 vCPU 2개면 62%) → 1 vCPU로 미리 늘림 |
+| DB 20초 중단, 행사 보기 실패 | 914건 | **0건** | DB가 멈춘 동안 마지막 값을 보여 줌 |
+| 신청 처리 중 DB 연결 끊김 | 앱 프로세스가 죽음 | 그 요청만 실패 | 아무도 듣지 않던 연결 오류를 처리 |
+| Redis 20초 중단 | 실패 0건 | - | DB만으로 이어 감 |
+
+```bash
+docker compose -f tests/lab/compose.yml up -d --build --wait
+node scripts/drill.mjs open --n 500
+node scripts/drill.mjs fault --kind db
+```
 
 ## 주의
 - 실제 개인정보를 쓰지 않습니다(학번은 무작위 8자리).

@@ -1,4 +1,4 @@
-// 신청 오픈 순간 부하: 목록 조회 80%, 신청 20%. 도착률을 단계별로 올려 피크 RPS와 p95를 본다.
+// 1차 과제와 같은 방식의 부하(전후 비교용): 목록 조회 80%, 신청 20%. 도착률을 단계별로 올려 피크 RPS와 p95를 본다.
 // 실행: k6 run -e BASE=https://<주소> -e PEAK=300 tests/rush.js
 import http from 'k6/http';
 import { check } from 'k6';
