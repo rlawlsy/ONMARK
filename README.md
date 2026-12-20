@@ -124,7 +124,7 @@ docker exec onmark-test-pg createdb -U postgres onmark
 cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PASSWORD=test DB_SSL=false \
   REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin npm start
 ```
-> **AWS 배포 상태**: 위 구성은 코드와 로컬 검사까지 끝났고 AWS에는 아직 올리지 않았습니다.
+> **AWS 배포 상태**: 이미지 저장소와 배포 권한(`bootstrap/`)은 AWS에 있고, main의 이미지가 자동으로 올라갑니다. 서비스는 요금 때문에 시험할 때만 켭니다(아직 켜기 전).
 
 `scenarios/`의 기록은 1차 과제(EC2 구성) 때의 것이고, 재현 스크립트는 [과제 저장소](https://github.com/rlawlsy/seonchak-infra)에 있습니다.
 
