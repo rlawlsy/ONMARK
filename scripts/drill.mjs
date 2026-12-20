@@ -161,6 +161,8 @@ async function fault() {
   if (!inject) throw new Error(`--kind는 ${Object.keys(T.faults).join(', ')} 중 하나`);
   if (opt.kind === 'deploy' && !/^[0-9a-f]{40}$/.test(opt.version || '')) throw new Error('--version <커밋 40자>가 필요합니다');
   const secs = Number(opt.secs || T.secs);
+  // 마감되면 DB까지 가지 않아 장애가 드러나지 않는다.
+  if (secs * Number(opt.writes) > 10_000) throw new Error('신청이 정원(최대 10,000)을 넘습니다. --secs나 --writes를 줄이세요');
   const { event } = await newEvent(10_000, 0, new Date(Date.now() - 1000));
   log(`행사 ${event.id}: ${secs}초 동안 신청 초당 ${opt.writes}건, 조회 초당 ${opt.reads}건`);
   const load = k6('fault.js', { EVENT: event.id, SECS: secs, WRITES: opt.writes, READS: opt.reads });
