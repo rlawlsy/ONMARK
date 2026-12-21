@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONMARK 온마크 포트폴리오</title>
+<meta name="description" content="학생회 행사 선착순 신청 서비스 온마크. 3,000명이 1초 안에 눌러도 정원을 넘지 않게 만들고, AWS에서 오픈·장애·배포 시험을 돌려 찾은 문제를 고친 개인 프로젝트.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ONMARK 온마크 포트폴리오">
+<meta property="og:description" content="학생회 행사 선착순 신청 서비스 온마크. 3,000명이 1초 안에 눌러도 정원을 넘지 않게 만들고, AWS에서 오픈·장애·배포 시험을 돌려 찾은 문제를 고친 개인 프로젝트.">
+<meta property="og:url" content="https://rlawlsy.github.io/ONMARK/">
+<meta property="og:image" content="https://rlawlsy.github.io/ONMARK/img/live.png">
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#071a2e);--ink:light-dark(#0b2a4a,#e6f3fc);--soft:light-dark(#4a6179,#9db5ca);
+--sky:#4cbcf7;--pale:light-dark(#e3f4fe,#0d2a45);--line:light-dark(#d5e4ef,#1d3d5c);
+--card:light-dark(#fff,#0b2238);--hero:light-dark(#4cbcf7,#0b2a4a);--hero-ink:light-dark(#0b2a4a,#e6f3fc);
+--box:light-dark(#fff,#123758);--bad:light-dark(#c4361f,#ff8a73);--good:light-dark(#0f6440,#6fd6a3);--link:light-dark(#0b69a8,#7fd0fb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+a{color:var(--link)}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1180px;margin-inline:auto}
+h1{font-size:clamp(36px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.2vw,34px);line-height:1.2;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:18px;line-height:1.4;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--soft);margin-bottom:28px}
+code{font-size:.9em;background:var(--pale);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+
+/* 머리말 */
+.hero{background:var(--hero);color:var(--hero-ink)}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:18px;font-weight:700}
+.brand img{width:44px;height:44px}
+.hero .sub{font-size:clamp(20px,2.2vw,25px);line-height:1.4;font-weight:700;margin:0 0 16px}
+.hero p{max-width:60ch}
+.who{font-size:15px;margin-top:18px}
+.who a{color:inherit}
+.dia{background:var(--box);border-radius:18px;padding:clamp(10px,2vw,20px);box-shadow:0 14px 0 -6px rgb(11 42 74/.18)}
+.dia svg{display:block;width:100%;height:auto}
+.dia text{font-family:Pretendard,system-ui,sans-serif;fill:var(--ink)}
+@media(max-width:860px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:8px max(5vw,16px)}
+nav a{flex:none;padding:10px 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--pale)}
+
+/* 숫자 */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));border-top:3px solid var(--ink)}
+.figs div{padding:18px 20px 18px 0;border-bottom:1px solid var(--line)}
+.figs b{display:block;font-size:clamp(34px,4vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.figs b small{font-size:.5em;font-weight:700}
+.figs span{display:block;color:var(--soft);font-size:15px;margin-top:6px}
+
+/* 표 */
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--soft);font-weight:600}
+td:first-child{font-weight:600}
+.alt{background:var(--pale)}
+
+/* 결정 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 36px}
+.grid article p{color:var(--soft);font-size:15.5px}
+.grid article{border-top:2px solid var(--sky);padding-top:14px}
+
+/* 화면 */
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.4fr);gap:24px;align-items:start}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);background:#fff}
+.phone img{max-height:520px;object-fit:cover;object-position:top}
+figcaption{font-size:14.5px;color:var(--soft);margin-top:10px}
+@media(max-width:760px){.shots{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.shots .wide{grid-column:1/-1}}
+
+/* 막대 */
+.bars{display:grid;gap:14px;margin:8px 0 34px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:6px 16px;align-items:center}
+.bar .t{font-size:15px;font-weight:600}
+.bar .t small{display:block;font-weight:400;color:var(--soft);font-size:13.5px}
+.track{position:relative;height:30px;background:var(--pale);border-radius:6px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--sky)}
+.fill.bad{background:var(--bad)}
+.track em{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}
+.track em.out{left:auto}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr)}}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 40px;margin:8px 0 34px}
+.pair h3{font-size:16px}
+.ba{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:15px;color:var(--soft)}
+.ba b{font-size:34px;line-height:1.1;color:var(--ink);font-weight:800}
+.ba s{font-size:22px;color:var(--soft);font-weight:700;text-decoration-thickness:2px}
+
+ul.limits{padding-left:1.2em;margin:0}
+ul.limits li{margin-bottom:10px;max-width:70ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips span{padding:6px 12px;border-radius:99px;background:var(--pale);font-size:14.5px;font-weight:600}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:18px}
+.checks b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.checks span{color:var(--soft);font-size:14.5px}
+footer{background:var(--ink);color:var(--bg)}
+footer a{color:inherit}
+footer p{max-width:none;font-size:15px}
+
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;white-space:normal;color:var(--soft);font-weight:400;font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="in">
+  <div>
+   <div class="brand"><img src="img/favicon.svg" alt="">ONMARK</div>
+   <h1>온마크</h1>
+   <p class="sub">3,000명이 1초 안에 눌러도 정원을 넘지 않는 학생회 행사 선착순 신청</p>
+   <p>인프라 수업 개인 과제 "선착"으로 처음 배포한 뒤, 거기서 드러난 문제를 고쳐 컨테이너로 다시 배포했다. AWS에서 오픈·장애·배포 시험을 돌려 찾은 문제를 다시 고쳤다. 인프라는 전부 Terraform으로 만든다.</p>
+   <p class="who">김진영 · 개인 프로젝트 · 2026.12 · <a href="https://github.com/rlawlsy">github.com/rlawlsy</a></p>
+  </div>
+  <div class="dia" role="img" aria-label="구성도: 학생 요청이 CloudFront, 내부 ALB를 거쳐 두 구역의 앱 컨테이너로 가고, 앱은 Redis에서 자리를 먼저 차감한 뒤 PostgreSQL에 저장한다">
+   <svg viewBox="0 0 600 380">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7f97ab"/></marker></defs>
+    <g id="crowd"></g>
+    <text x="46" y="300" text-anchor="middle" font-size="15" font-weight="700">학생</text>
+    <text x="46" y="318" text-anchor="middle" font-size="12.5" style="fill:var(--soft)">1초 안에 3,000명</text>
+    <g stroke="#7f97ab" stroke-width="2" fill="none" marker-end="url(#ar)">
+     <path d="M92 190H126"/><path d="M214 190H248"/>
+     <path d="M330 190C350 190 350 112 370 112"/><path d="M330 190C350 190 350 268 370 268"/>
+     <path d="M462 112H492"/><path d="M462 268H492"/>
+     <path d="M424 142C440 175 440 205 424 238" stroke-dasharray="4 4"/>
+    </g>
+    <rect x="128" y="160" width="84" height="60" rx="10" fill="#4cbcf7"/>
+    <text x="170" y="186" text-anchor="middle" font-size="13" font-weight="700" style="fill:#0b2a4a">CloudFront</text>
+    <text x="170" y="204" text-anchor="middle" font-size="11.5" style="fill:#0b2a4a">https</text>
+    <rect x="236" y="24" width="356" height="342" rx="14" fill="none" stroke="#7f97ab" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="566" y="44" text-anchor="end" font-size="12" style="fill:var(--soft)">VPC · 2개 구역 · 인터넷에 열린 포트 없음</text>
+    <rect x="250" y="160" width="78" height="60" rx="10" fill="var(--pale)" stroke="var(--line)"/>
+    <text x="289" y="186" text-anchor="middle" font-size="13" font-weight="700">내부 ALB</text>
+    <text x="289" y="204" text-anchor="middle" font-size="11.5" style="fill:var(--soft)">VPC origin</text>
+    <g id="apps"></g>
+    <rect x="494" y="80" width="84" height="64" rx="10" fill="#0b2a4a"/>
+    <text x="536" y="106" text-anchor="middle" font-size="13" font-weight="700" style="fill:#fff">Redis</text>
+    <text x="536" y="124" text-anchor="middle" font-size="11.5" style="fill:#a9defc">자리 먼저 차감</text>
+    <rect x="494" y="236" width="84" height="64" rx="10" fill="#0b2a4a"/>
+    <text x="536" y="262" text-anchor="middle" font-size="13" font-weight="700" style="fill:#fff">PostgreSQL</text>
+    <text x="536" y="280" text-anchor="middle" font-size="11.5" style="fill:#a9defc">정원 최종 판정</text>
+    <text x="536" y="166" text-anchor="middle" font-size="11.5" style="fill:var(--soft)">주 + 복제본</text>
+    <text x="536" y="322" text-anchor="middle" font-size="11.5" style="fill:var(--soft)">Multi-AZ</text>
+    <text x="414" y="350" text-anchor="middle" font-size="12" style="fill:var(--soft)">ECS Fargate · 큰 오픈 전 1 vCPU × 4</text>
+   </svg>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="절 바로가기">
+ <a href="#result">결과</a><a href="#before">1차와 비교</a><a href="#design">설계 결정</a><a href="#screens">화면</a><a href="#found">찾아 고친 것</a><a href="#limits">남은 한계</a><a href="#verify">검증</a><a href="#stack">기술</a>
+</nav>
+
+<section class="band" id="result">
+ <div class="in">
+  <h2>AWS 시험에서 정원을 넘은 신청은 0건이었다</h2>
+  <p class="lead">시드니 리전에 지금 구성을 켜고 서울의 PC 한 대에서 쟀다(2026년 12월 20~21일). 쓰는 AWS 계정이 조직의 서비스 제어 정책(SCP)으로 시드니와 미국 리전만 허용해서 시드니를 썼고, 응답 시간에는 서울↔시드니 왕복이 들어 있다. 시험 도구는 학생처럼 페이지를 열어 두고 기다리다 열리면 1초 안에 누르고, 끝나면 DB 명단과 사용자가 들은 답을 한 명씩 맞춰 본다.</p>
+  <div class="figs">
+   <div><b>98.4<small>%</small></b><span>3,000명 동시 신청에서 3초 안에 답을 들은 비율(2회 98.0%, 98.4%, 오픈부터 답까지 p95 2.5초·1.1초). 정원 300·대기 100 정확</span></div>
+   <div><b>0<small>건</small></b><span>모든 시험에서 정원을 넘거나, 됐다고 들었는데 명단에 없는 신청</span></div>
+   <div><b>0 <small>/ 23,013</small></b><span>신청·조회가 들어오는 중 컨테이너 4개를 바꾼 배포에서 실패한 요청</span></div>
+   <div><b>17<small>초</small></b><span>DB를 예비로 전환(failover)할 때 신청이 실패한 구간. DB 메모리를 1GB에서 2GB로 올려 약 3분에서 줄였다</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="before">
+ <div class="in">
+  <h2>1차 배포에서 드러난 문제를 고쳐 다시 올렸다</h2>
+  <p class="lead">1차는 과제로 제출한 EC2 구성이다. 제출한 뒤 코드를 다시 읽고 시험해 아래 문제를 찾았다.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>1차</th><th>지금</th></tr></thead>
+   <tbody>
+    <tr><td>DB에 못 붙는 동안 실패한 신청마다 Redis의 자리가 하나씩 사라졌다. 진짜 PostgreSQL에서 10자리 중 5자리만 팔리는 것을 재현했다</td><td>모든 실패에서 자리를 돌려주고, Redis의 자리 수를 10초마다 DB 값으로 다시 맞춘다</td></tr>
+    <tr><td>오픈 시각을 검사하지 않아 열리기 전에도 신청됐다</td><td>자리를 줄이는 SQL 조건에 오픈 시각과 마감을 넣었다</td></tr>
+    <tr><td>앱 테스트 0개, CI는 Terraform만 검사</td><td>진짜 PostgreSQL·Redis에 붙는 서버 테스트 42개, Chrome 화면 테스트 12개를 push마다 돌린다</td></tr>
+    <tr><td>서버가 켜질 때 코드를 받아 설치해, 한 대를 바꾸는 데 128초</td><td>시험을 마친 컨테이너 이미지를 그대로 실행한다</td></tr>
+    <tr><td>http, 인터넷에 열린 ALB, DB 인증서 확인 꺼짐</td><td>CloudFront https, ALB는 VPC 안에만, AWS가 공개한 RDS 인증서로 DB를 확인한다</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" id="design">
+ <div class="in">
+  <h2>설계 결정</h2>
+  <p class="lead">우선순위는 성능·확장, 그다음 가용성이다.</p>
+  <div class="grid">
+   <article><h3>정원은 DB 문장 하나가 지키고, Redis는 거름망만 한다</h3><p>신청이 오면 Redis에서 남은 자리를 Lua로 확인하고 1을 빼서, 매진이면 DB까지 가지 않는다. 통과한 신청은 자리 차감과 명단 저장을 SQL 한 문장으로 보내고, <code>CHECK (remaining &gt;= 0)</code>와 <code>UNIQUE (행사, 학번)</code>가 마지막에 판정한다. Redis가 죽으면 거름망을 건너뛰고 DB만으로 받는다.</p></article>
+   <article><h3>행사 줄을 잠근 채 DB를 오가지 않는다</h3><p>처음에는 신청 하나가 행사 줄 잠금(row lock)을 쥔 채 DB를 네 번 오갔다. 한 문장으로 합치고, 오픈 순간 Redis를 채우려 DB에 묻는 일을 서버마다 한 번으로 줄였다. 축소판(앱 2개, DB 왕복 2ms)에서 500명이 3초 안에 답을 들은 비율이 76%에서 100%가 됐다.</p></article>
+   <article><h3>대기자가 있으면 남은 자리는 0이다</h3><p>취소가 나오면 같은 트랜잭션에서 맨 앞 대기자를 신청자로 옮긴다. 자리 수를 바꾸는 일은 모두 행사 줄을 먼저 잠그고 해서, 새로 온 사람이 대기자보다 먼저 자리를 가져가지 못한다.</p></article>
+   <article><h3>4자리 비밀번호는 느린 해시 대신 서버 밖 키로 HMAC을 만든다</h3><p>만 가지뿐이라 느린 해시를 써도 DB가 새면 금방 풀리고, 오픈 순간 CPU만 쓴다. 틀린 횟수는 확인하기 전에 올려서, 요청을 한꺼번에 보내 맞혀 보는 것을 막는다.</p></article>
+   <article><h3>쿠버네티스 대신 ECS Fargate</h3><p>컨테이너 한 종류를 2~4개 돌리는 서비스라, 클러스터를 따로 운영하고 그 요금을 낼 만큼의 이득이 없다. 관리할 서버도 없다.</p></article>
+   <article><h3>시험한 이미지를 그대로 올리고, 이상하면 스스로 되돌린다</h3><p>이미지 이름은 커밋 번호이고 덮어쓸 수 없다. 새 버전이 켜지지 않거나 5xx가 1%를 넘으면 이전 버전으로 돌아간다(ECS circuit breaker와 CloudWatch 경보로 자동 롤백). GitHub에는 AWS 키가 없고, main 브랜치의 실행만 OIDC로 배포 권한을 잠깐 받는다.</p></article>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="screens">
+ <div class="in">
+  <h2>학생 화면과 학생회 오픈 상황판</h2>
+  <p class="lead">React와 TypeScript로 만들었다. 학생은 행사 주소로 들어와 신청하고, 학생회는 행사를 만들고 오픈을 지켜본다.</p>
+  <div class="shots">
+   <figure class="phone"><img src="img/before-open.png" alt="오픈 5초 전 행사 페이지" loading="lazy"><figcaption>오픈 5초 전 행사 페이지. 서버 시각에 맞춰 세다가 새로고침 없이 열린다.</figcaption></figure>
+   <figure class="phone"><img src="img/waiting.png" alt="대기 2번 번호표" loading="lazy"><figcaption>매진 뒤 대기 번호표. 취소가 나오면 앞에서부터 확정된다.</figcaption></figure>
+   <figure class="wide"><img src="img/live.png" alt="초마다 신청 결과와 서버 상태를 보여 주는 상황판" loading="lazy"><figcaption>오픈 상황판. 1초마다 신청됨·자리 없음·오류 건수와 서버별 상태를 보여 주고, DB나 Redis가 멈추면 표시한다.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="found">
+ <div class="in">
+  <h2>AWS에서 시험하며 찾아 고친 것</h2>
+  <p class="lead">신청 초당 20건, 조회 초당 30건이 들어오는 중에 장애와 배포를 넣었다. 막대는 신청 실패 비율이다.</p>
+  <div class="bars" id="faults"></div>
+
+  <div class="pair">
+   <div><h3>3,000명 오픈, 대기 명단(정원 300·대기 100)</h3><div class="ba"><s>34명</s><b>100명</b>3초 안 답 92.4% → 98.0%, 98.4%</div></div>
+   <div><h3>DB 예비로 전환할 때 신청이 실패한 구간</h3><div class="ba"><s>약 3분</s><b>17초</b>DB 메모리 1GB → 2GB</div></div>
+  </div>
+
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>문제</th><th>원인</th><th>조치</th></tr></thead>
+   <tbody id="fixes"></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band alt" id="limits">
+ <div class="in">
+  <h2>남은 한계</h2>
+  <ul class="limits">
+   <li>신청만 안 되는 버전은 헬스 체크를 통과해서 5xx 경보로 되돌리기까지 422초가 걸렸고, 컨테이너를 한 번에 모두 바꾸는 방식이라 그중 약 6분 동안 신청이 막혔다(2,754 / 6,902건 실패). 일부만 먼저 바꿔 보는 배포(카나리 배포)가 필요하다.</li>
+   <li>12월 20일 저녁 시험에서는 새 연결의 2~3%가 처음 20초 안에 끊겼다. CloudFront에 도착하지 않은 요청이고, 다음 날 새벽 시험에서는 0건이었다. 원인은 찾지 못했다.</li>
+   <li>남의 학번으로 먼저 신청하는 것은 막지 못한다. 대기에서 확정돼도 알림은 없어 내 신청에서 직접 확인해야 한다.</li>
+   <li>측정은 PC 한 대에서 했다. 3,000명 시험의 3초 초과분 일부는 시험 PC 쪽에서 연결이 끊긴 뒤 다시 보낸 시간이다.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="band" id="verify">
+ <div class="in">
+  <h2>push마다 도는 검사</h2>
+  <p class="lead">앱 테스트는 진짜 PostgreSQL·Redis에 붙여 돌리고, DB 장애는 앱과 DB 사이의 연결을 끊어 만든다. 검사 도구는 버전을 고정해 로컬과 CI에서 같은 것을 쓴다.</p>
+  <div class="checks" id="checks"></div>
+ </div>
+</section>
+
+<section class="band alt" id="stack">
+ <div class="in">
+  <h2>기술과 비용</h2>
+  <div class="chips" id="chips"></div>
+  <p style="margin-top:20px">켜 둔 동안 시간당 약 $0.26(0.5 vCPU 컨테이너 2개), 큰 오픈 때 1 vCPU 4개로 늘리면 약 $0.43이다(12월 공개 단가로 계산). 서비스는 시험할 때만 켜고 끝나면 지운다. 이미지 저장소와 배포 권한만 계속 남긴다.</p>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="in">
+  <p>코드 <a href="https://github.com/rlawlsy/ONMARK">github.com/rlawlsy/ONMARK</a> · 1차 과제 리포트 <a href="https://github.com/rlawlsy/seonchak-infra/blob/main/docs/REPORT.md">seonchak-infra</a> · 김진영 <a href="https://github.com/rlawlsy">github.com/rlawlsy</a></p>
+ </div>
+</footer>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+
+const faults = [
+  ['정상 버전 배포', '컨테이너 4개를 484초에 걸쳐 교체', 0, 9205],
+  ['Redis 예비로 전환', '', 0, 4807],
+  ['앱 4개 중 1개 멈춤', '22초 동안 일부 실패, 자동 교체', 56, 4803],
+  ['DB 예비로 전환(2GB)', '전환하는 17초 동안만 실패', 344, 4805],
+  ['신청만 안 되는 버전 배포', '헬스 체크는 통과, 422초 만에 자동 되돌림', 2754, 6902],
+];
+$('faults').innerHTML = faults.map(([t, s, f, n]) => {
+  const pct = (f / n) * 100;
+  const w = f ? Math.max(pct, 1.5) : 0;
+  const label = `${f.toLocaleString()} / ${n.toLocaleString()}${f ? ` (${pct.toFixed(1)}%)` : ''}`;
+  return `<div class="bar"><div class="t">${t}${s ? `<small>${s}</small>` : ''}</div>
+    <div class="track"><div class="fill${pct > 20 ? ' bad' : ''}" style="width:${w}%"></div>
+    <em${w > 0 ? ` class="out" style="left:calc(${w}% + 10px)"` : ''}>${label}</em></div></div>`;
+}).join('');
+
+const fixes = [
+  ['대기 자리가 남았는데 마감이라고 답함', '마지막 자리들이 DB에 저장되는 중에 대기 자리를 남은 자리로만 셈', '남은 자리와 남은 대기를 더해 셈, 재현 테스트 추가'],
+  ['컨테이너를 늘렸는데 오픈이 더 느림', '쉬는 DB 연결(idle)을 닫아 둬서 오픈 순간 80개가 한꺼번에 새로 연결', '켤 때 미리 열고 닫지 않음'],
+  ['가끔 502 한 건', 'CloudFront와 ALB가 쉬는 연결을 닫는 시간(idle timeout)이 60초로 같음', 'CloudFront를 50초로, 순서를 검사하는 terraform test 추가'],
+  ['DB 전환 뒤 3분쯤 저장이 밀림', 'DB 메모리 부족(스왑 239MB)', 'DB 1GB → 2GB'],
+  ['화면 파일이 압축되지 않음', '응답에 길이가 없음', '길이를 적음, 308KB → 91KB'],
+];
+$('fixes').innerHTML = fixes.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
+
+const checks = [
+  ['42', '서버 테스트'], ['12', 'Chrome 화면 테스트'], ['8', '배포 스크립트 모의 시험'],
+  ['18', 'Conftest 정책 테스트'], ['0', 'trivy MEDIUM 이상, tflint 경고'], ['0', 'gitleaks(커밋 이력 전체)'],
+];
+$('checks').innerHTML = checks.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('');
+
+$('chips').innerHTML = ['Node.js (pg, redis)', 'React · TypeScript · Vite', 'PostgreSQL 16', 'Redis 7', 'Terraform', 'ECS Fargate', 'CloudFront', 'RDS Multi-AZ', 'ElastiCache', 'GitHub Actions · OIDC', 'k6', 'Conftest · trivy · tflint']
+  .map((t) => `<span>${t}</span>`).join('');
+
+// 구성도: 학생 점과 앱 컨테이너
+const crowd = [];
+for (let r = 0; r < 12; r++) for (let c = 0; c < 6; c++) {
+  crowd.push(`<circle cx="${18 + c * 11 + (r % 2) * 5}" cy="${126 + r * 12}" r="4" fill="${(r * 6 + c) % 7 === 0 ? '#0b2a4a' : '#4cbcf7'}" opacity="${0.55 + ((r + c) % 3) * 0.2}"/>`);
+}
+$('crowd').innerHTML = crowd.join('');
+const apps = [];
+[[372, 82, 'AZ-a'], [372, 238, 'AZ-b']].forEach(([x, y, az]) => {
+  apps.push(`<rect x="${x}" y="${y}" width="88" height="60" rx="10" fill="var(--pale)" stroke="var(--line)"/>`);
+  [0, 1].forEach((i) => apps.push(`<rect x="${x + 10 + i * 36}" y="${y + 12}" width="30" height="22" rx="5" fill="#4cbcf7"/>`));
+  apps.push(`<text x="${x + 44}" y="${y + 50}" text-anchor="middle" font-size="11.5" style="fill:var(--soft)">앱 · ${az}</text>`);
+});
+$('apps').innerHTML = apps.join('');
+}
+</script>
+</body>
+</html>
