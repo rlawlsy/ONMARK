@@ -8,6 +8,7 @@
 
 대학 인프라 수업의 개인 과제 "선착"([seonchak-infra](https://github.com/rlawlsy/seonchak-infra))로 시작해, 제출한 뒤 신청 정합성 버그를 고치고 화면과 테스트를 더하며 이어 가는 저장소입니다. `evidence/`, `scenarios/`, `ai-log.md`의 과제 때 기록에는 당시 이름(seonchak)이 그대로 있습니다.
 
+- **한 장으로 보기**(구성도, AWS 시험 결과, 설계 결정, 화면): https://rlawlsy.github.io/ONMARK/
 - **과제 리포트**(설계, 측정, 장애 시나리오): [REPORT.md](https://github.com/rlawlsy/seonchak-infra/blob/main/docs/REPORT.md)
 - **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md)
 
