@@ -68,7 +68,11 @@ run "default" {
     condition     = !aws_ecs_service.app.enable_execute_command && length(aws_iam_role_policy.task_chaos) == 0
     error_message = "원격 명령은 장애 시험 때만 켠다"
   }
-  # 배포 중(컨테이너 두 배)에도 DB 연결 한도를 넘지 않는다. db.t4g.micro는 약 80개다.
+  assert {
+    condition     = aws_cloudwatch_log_group.db.name == "/aws/rds/instance/${aws_db_instance.main.identifier}/postgresql" && aws_cloudwatch_log_group.db.retention_in_days > 0
+    error_message = "DB 로그 그룹은 RDS가 쓰는 이름이어야 하고 보존 기간이 있어야 한다"
+  }
+  # 배포 중(컨테이너 두 배)에도 DB 연결 한도를 넘지 않는다. 기본 db.t4g.small보다 작은 micro(약 80개)로 줄여도 넘지 않게 잡는다.
   assert {
     condition     = var.task_max * 2 * var.db_pool <= 80
     error_message = "배포 중 DB 연결이 한도를 넘을 수 있다"

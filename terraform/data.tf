@@ -25,7 +25,15 @@ resource "aws_db_parameter_group" "pg" {
   }
 }
 
+# RDS가 로그 그룹을 스스로 만들면 보존 기간이 없고 destroy 뒤에도 남는다. 먼저 만들어 둔다.
+resource "aws_cloudwatch_log_group" "db" {
+  name              = "/aws/rds/instance/${local.name}-db/postgresql"
+  retention_in_days = var.log_retention_days
+}
+
 resource "aws_db_instance" "main" {
+  depends_on = [aws_cloudwatch_log_group.db]
+
   identifier     = "${local.name}-db"
   engine         = "postgres"
   engine_version = "16"
