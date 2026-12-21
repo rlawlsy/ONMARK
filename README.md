@@ -6,10 +6,9 @@
 
 김진영 · 개인 프로젝트
 
-대학 인프라 수업의 개인 과제 "선착"([seonchak-infra](https://github.com/rlawlsy/seonchak-infra))로 시작해, 제출한 뒤 신청 정합성 버그를 고치고 화면과 테스트를 더하며 이어 가는 저장소입니다. `evidence/`, `scenarios/`, `ai-log.md`의 과제 때 기록에는 당시 이름(seonchak)이 그대로 있습니다.
+대학 인프라 수업의 개인 과제로 시작해, 제출한 뒤 신청 정합성 버그를 고치고 화면과 테스트를 더하며 이어 가는 저장소입니다.
 
 - **한 장으로 보기**(구성도, AWS 시험 결과, 설계 결정, 화면): https://rlawlsy.github.io/ONMARK/
-- **과제 리포트**(설계, 측정, 장애 시나리오): [REPORT.md](https://github.com/rlawlsy/seonchak-infra/blob/main/docs/REPORT.md)
 - **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md)
 
 ## 무엇을 만들었나
@@ -103,7 +102,7 @@ flowchart LR
 원본 값은 [`evidence/aws/results.json`](evidence/aws/results.json)에 있습니다.
 
 ## 1차 과제 때 수치
-과제 때 EC2 구성([`5b39776`](https://github.com/rlawlsy/seonchak-infra/tree/5b39776))으로 잰 값입니다.
+과제 때 EC2 구성으로 잰 값입니다.
 
 | 항목 | 결과 |
 |---|---|
@@ -171,7 +170,7 @@ cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PAS
 ```
 > **AWS 배포 상태**: 이미지 저장소와 배포 권한(`bootstrap/`)은 AWS에 있고, main의 이미지가 자동으로 올라갑니다. 서비스는 요금 때문에 시험할 때만 켜고, 끝나면 지웁니다.
 
-`scenarios/`의 기록은 1차 과제(EC2 구성) 때의 것이고, 재현 스크립트는 [과제 저장소](https://github.com/rlawlsy/seonchak-infra)에 있습니다.
+`scenarios/`의 기록은 1차 과제(EC2 구성) 때의 것입니다.
 
 ### 오픈과 장애 시험
 `scripts/drill.mjs`는 학생처럼 움직입니다. 페이지를 열어 두고 기다리다가 열리면 1초 안에 한꺼번에 누르고, 매진이면 대기를 신청하고, 응답이 끊기면 저장됐는지 확인한 뒤 다시 누릅니다. 끝나면 DB의 명단과 사용자가 들은 답을 한 명씩 맞춰 봅니다.
