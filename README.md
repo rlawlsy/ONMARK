@@ -46,6 +46,7 @@ flowchart LR
   H -->|예| O[옛 컨테이너 내리기]
   H -->|아니요| B[이전 버전으로 자동 되돌리기]
 ```
+- push마다 서버 테스트 42개(진짜 PostgreSQL·Redis), Chrome 화면 테스트 12개, 배포 스크립트 모의 시험 8개, Conftest 정책 테스트 18개를 돌립니다. trivy(MEDIUM 이상)·tflint 경고와 gitleaks 발견은 0건입니다.
 - 시험한 이미지를 다시 만들지 않고 **그대로** 올립니다. 이미지 이름은 커밋 번호이고 덮어쓸 수 없습니다.
 - 새 컨테이너가 정상으로 확인된 뒤에 옛것을 내려, 배포 중에도 2개 이상이 요청을 받습니다.
 - 새 버전이 켜지지 않거나(ECS circuit breaker), 켜진 뒤 ALB 오류(5xx) 비율이 1%를 넘어 CloudWatch 경보가 울리면 이전 버전으로 자동으로 돌아갑니다(자동 롤백). 손으로 되돌릴 때는 Actions의 `rollback`에 예전 커밋 번호를 넣습니다.
@@ -177,7 +178,7 @@ docker exec onmark-test-pg createdb -U postgres onmark
 cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PASSWORD=test DB_SSL=false \
   REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin npm start
 ```
-> **AWS 배포 상태**: 이미지 저장소와 배포 권한(`bootstrap/`)은 AWS에 있고, main의 이미지가 자동으로 올라갑니다. 서비스는 요금 때문에 시험할 때만 켜고, 끝나면 지웁니다.
+> **AWS 배포 상태**: 이미지 저장소와 배포 권한(`bootstrap/`)은 AWS에 있고, main의 이미지가 자동으로 올라갑니다. 서비스는 요금 때문에 시험할 때만 켜고, 끝나면 지웁니다. 켜 둔 동안 시간당 약 $0.26(0.5 vCPU 컨테이너 2개), 큰 오픈 때 1 vCPU 4개로 늘리면 약 $0.43입니다(12월 공개 단가로 계산).
 
 ## 주의
 - 실제 개인정보를 쓰지 않습니다(학번은 무작위 8자리).
