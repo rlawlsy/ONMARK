@@ -4,13 +4,9 @@
 
 "On your mark", 제자리에. 열리는 순간 모두 같은 출발선에서 신청하는 서비스입니다.
 
-김진영 · 개인 프로젝트
-
-대학 인프라 수업의 개인 과제로 시작해, 제출한 뒤 신청 정합성 버그를 고치고 화면과 테스트를 더하며 이어 가는 저장소입니다.
-
 **기술**: Node.js · React · PostgreSQL · Redis · Terraform · ECS Fargate · GitHub Actions
 
-- **한 장으로 보기**(구성도, AWS 시험 결과, 설계 결정, 화면): https://rlawlsy.github.io/ONMARK/
+- **포트폴리오** : https://rlawlsy.github.io/ONMARK/
 - **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md)
 
 ## 무엇을 만들었나
