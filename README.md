@@ -7,7 +7,7 @@
 **기술**: Node.js · React · PostgreSQL · Redis · Terraform · ECS Fargate · GitHub Actions
 
 - **포트폴리오** : https://rlawlsy.github.io/ONMARK/
-- **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md)
+- **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md) · **라이선스**: [MIT](LICENSE)
 
 ## 무엇을 만들었나
 단과대학 학생회 행사(체육대회 리그, 축제 부스, 봉사활동)의 **선착순 신청**을 받는 서비스입니다. 오픈 순간 몰리는 요청을 견디고(1순위 **성능·확장**), 컨테이너나 DB가 죽어도 신청이 이어지게(2순위 **가용성**) 설계했습니다. 인프라는 전부 Terraform으로 만들고 AWS 시드니(ap-southeast-2)에 배포합니다. 계정 정책상 시드니와 미국 리전만 쓸 수 있어 시드니를 썼고, 서울에서 잰 응답 시간에는 서울↔시드니 왕복이 들어 있습니다.
