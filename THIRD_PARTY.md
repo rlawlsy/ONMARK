@@ -1,6 +1,6 @@
 # 오픈소스와 외부 구성 요소
 
-이 저장소의 코드(앱, Terraform, 정책, 스크립트)는 직접 작성했습니다. 아래 구성 요소를 **수정 없이 의존성 또는 도구로** 사용했습니다. 2026-12-18 기준입니다.
+이 저장소의 코드(앱, Terraform, 정책, 스크립트)는 직접 작성했습니다. 아래 구성 요소를 **수정 없이 의존성 또는 도구로** 사용했습니다. 2026-12-23 기준입니다.
 
 ## 앱 의존성 (배포물에 포함)
 | 이름 | 버전 | 라이선스 | 출처 | 용도 |
@@ -37,7 +37,7 @@
 | jmespath(배포 스크립트 시험에만) | 1.1.0 | MIT | https://github.com/jmespath/jmespath.py |
 | HAProxy, Toxiproxy(축소판 `tests/lab`에만) | 3.2.4, 2.12.0 | GPL-2.0, MIT | https://github.com/haproxy/haproxy , https://github.com/Shopify/toxiproxy |
 | AWS CLI, Session Manager plugin(장애 시험에만) | 2.44.5, 1.2.936.0 | Apache-2.0 | https://github.com/aws/aws-cli , https://github.com/aws/session-manager-plugin |
-| Mermaid (리포트 PDF 도식 렌더링) | 11 | MIT | https://github.com/mermaid-js/mermaid |
+| Mermaid (1차 리포트 PDF의 도식. 지금 README 도식은 GitHub이 그림) | 11 | MIT | https://github.com/mermaid-js/mermaid |
 
 **AGPL-3.0(k6) 확인**: k6는 공식 Docker 이미지를 그대로 실행해 부하만 만들었고, 수정하거나 재배포하거나 네트워크 서비스로 제공하지 않았으므로 소스 공개 의무가 생기지 않습니다. 시험 스크립트(`tests/*.js`)는 직접 작성했습니다.
 

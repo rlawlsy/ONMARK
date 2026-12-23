@@ -8,7 +8,7 @@
 1. `terraform fmt -check -recursive`, `terraform validate`, `terraform test` 통과
 2. `tflint` 경고 0, `trivy config` MEDIUM 이상 0건. 못 고치는 항목은 `#trivy:ignore:<ID>` 위에 이유를 한 줄로 적는다.
 3. `conftest verify -p terraform/policy` 통과. plan이 있으면 `conftest test plan.json`도 통과.
-4. 앱을 고치면 로컬 Postgres·Redis 컨테이너로 신청·중복·매진을 확인한다.
+4. 앱을 고치면 로컬 Postgres·Redis 컨테이너를 띄워 `app`과 `app/web`의 `npm test`를 통과시킨다.
 5. `scripts/deploy.sh`를 고치면 `python tests/deploy_test.py` 통과.
 6. CI에 쓰는 도구와 액션은 전부 버전을 고정하고, 로컬에서 같은 버전으로 먼저 돌려 본다(`latest`·`master` 금지).
 

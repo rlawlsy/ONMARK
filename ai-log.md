@@ -1,5 +1,7 @@
 # AI 활용 기록
 
+> 사례 1~10은 1차 과제(EC2 구성) 때, 사례 11은 그 뒤의 기록입니다. 본문의 EC2 설정과 스크립트(`error_window.py` 등)는 1차 구성의 것이라 이 저장소에는 없습니다.
+
 ## 1. 쓴 도구와 방식
 - **도구**: Claude Code(에이전트형, VS Code 확장). 모델 Claude Opus 5.5.
 - **역할 나눔**
@@ -14,7 +16,7 @@
 | Node.js 신청 API | 로컬 Docker Postgres·Redis로 신청·중복·매진·캐시 HIT를 curl로 확인 | 통과 |
 | Terraform 전체(71개 자원) | fmt, validate, tflint, Trivy, plan 검토, 실제 apply와 destroy 후 재생성 | 첫 apply에서 오류 3건(경보 수식, ASG 서비스 역할 전파, systemd 순서)을 찾아 고친 뒤 통과. destroy 후 재생성 성공 |
 | Trivy 지적 7건 조치 | 고친 1건(RDS IAM 인증)과 예외 6건의 사유를 하나씩 읽고 동의 여부 판단 | 0건 |
-| Conftest 정책 4종 | 단위 테스트 9개 + 일부러 m5.2xlarge로 plan을 만들어 실제로 막히는지 확인 | 막힘 확인 |
+| Conftest 정책 4종 | 단위 테스트 8개 + 일부러 m5.2xlarge로 plan을 만들어 실제로 막히는지 확인 | 막힘 확인 |
 | k6 부하·장애 스크립트 | 결과 CSV를 직접 집계(`scripts/error_window.py`)하고 CloudWatch 지표와 대조 | 타임아웃 집계 오류 1건 발견·수정(사례 8) |
 | 리포트·포스트모템 초안 | 타임라인과 수치는 원본 로그(`scenarios/`, `evidence/`)에서 다시 맞춤 | 모든 수치에 원본 파일 경로를 붙임 |
 
