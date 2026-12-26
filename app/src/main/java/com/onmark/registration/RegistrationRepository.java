@@ -34,6 +34,22 @@ class RegistrationRepository {
                 .query(Integer.class).optional();
     }
 
+    /** opensInMs는 오픈까지 남은 시간이다. 이미 열렸으면 0 이하. */
+    record SeatInfo(int remaining, boolean closed, long opensInMs) {
+    }
+
+    /** 문지기(SeatGate)가 Redis에 적어 둘 값. */
+    Optional<SeatInfo> findSeatInfo(int eventId) {
+        return jdbc.sql("""
+                SELECT remaining, closed_at IS NOT NULL AS closed,
+                  ceil(extract(epoch FROM opens_at - now()) * 1000)::bigint AS opens_in_ms
+                FROM events WHERE id = :eventId
+                """)
+                .param("eventId", eventId)
+                .query((row, n) -> new SeatInfo(row.getInt("remaining"), row.getBoolean("closed"), row.getLong("opens_in_ms")))
+                .optional();
+    }
+
     /** 자리를 얻지 못한 이유. */
     Code whyRejected(int eventId) {
         return jdbc.sql("SELECT opens_at > now() AS early, closed_at IS NOT NULL AS closed FROM events WHERE id = :eventId")
