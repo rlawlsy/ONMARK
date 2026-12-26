@@ -57,6 +57,7 @@ onmark:
   cache-enabled: ${CACHE_ENABLED:true} # 행사 캐시(전/후 비교용 스위치)
   cache-ttl-sec: ${CACHE_TTL_SEC:2}
   redis-gate: ${REDIS_GATE:true} # 자리 선차감(전/후 비교용 스위치)
+  pin-secret: ${PIN_SECRET:} # 비밀번호 4자리를 바꿔 저장할 때 쓰는 키. 없으면 서버가 켜지지 않는다
   sslmode: # DB_SSL 값에 따라 고른다
     "true": verify-full
     "false": disable

@@ -8,7 +8,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("onmark")
 public record OnmarkProperties(
         String instance, String version, boolean seedSample,
-        boolean cacheEnabled, int cacheTtlSec, boolean redisGate) {
+        boolean cacheEnabled, int cacheTtlSec, boolean redisGate,
+        String pinSecret) {
 
     public OnmarkProperties {
         if (instance == null || instance.isBlank()) {

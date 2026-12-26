@@ -1,0 +1,44 @@
+package com.onmark.registration;
+
+import com.onmark.registration.RegistrationResult.Code;
+import java.util.Optional;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 신청은 JPA 대신 SQL을 직접 쓴다. JPA의 "꺼내 와서 고치고 저장"은 그 사이에 다른 사람이 끼어들 틈이 생긴다. */
+@Repository
+class RegistrationRepository {
+
+    private final JdbcClient jdbc;
+
+    RegistrationRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /**
+     * 자리가 있으면 하나 줄이고 번호표를 만든다. 자리가 없으면 빈 값.
+     * 한 문장이라 확인과 차감 사이에 틈이 없고, 명단에 넣다가 실패하면 줄인 자리도 함께 되돌아간다.
+     */
+    Optional<Integer> takeSeat(int eventId, String studentId, String pinHash) {
+        return jdbc.sql("""
+                WITH seat AS (
+                  UPDATE events SET remaining = remaining - 1, issued = issued + 1
+                  WHERE id = :eventId AND remaining > 0 AND opens_at <= now() AND closed_at IS NULL
+                  RETURNING issued
+                )
+                INSERT INTO registrations (event_id, student_id, pin_hash, ticket_no)
+                SELECT :eventId, :studentId, :pinHash, issued FROM seat
+                RETURNING ticket_no
+                """)
+                .param("eventId", eventId).param("studentId", studentId).param("pinHash", pinHash)
+                .query(Integer.class).optional();
+    }
+
+    /** 자리를 얻지 못한 이유. */
+    Code whyRejected(int eventId) {
+        return jdbc.sql("SELECT opens_at > now() AS early, closed_at IS NOT NULL AS closed FROM events WHERE id = :eventId")
+                .param("eventId", eventId)
+                .query((row, n) -> row.getBoolean("closed") ? Code.CLOSED : row.getBoolean("early") ? Code.NOT_OPEN : Code.SOLD_OUT)
+                .optional().orElse(Code.NOT_FOUND);
+    }
+}
