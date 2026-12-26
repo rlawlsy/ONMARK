@@ -24,6 +24,9 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.flywaydb:flyway-database-postgresql'
 	runtimeOnly 'org.postgresql:postgresql'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('bootJar') {
@@ -31,4 +34,16 @@ tasks.named('bootJar') {
 }
 tasks.named('jar') {
 	enabled = false // 실행용 jar 하나만 만든다
+}
+
+// 시험에는 진짜 PostgreSQL(기본 127.0.0.1:15432)과 Redis(16379)가 필요하다. 주소는 TEST_DB_HOST 등으로 바꾼다.
+tasks.named('test') {
+	useJUnitPlatform()
+	maxParallelForks = Math.max(1, Math.min(3, Runtime.runtime.availableProcessors().intdiv(2))) // 시험 클래스 세 개씩 동시에
+	jvmArgs '-XX:TieredStopAtLevel=1' // 시험은 짧아서 오래 최적화하는 것보다 빨리 켜지는 편이 낫다
+	outputs.upToDateWhen { false } // 코드가 그대로여도 DB·Redis는 바뀔 수 있어 늘 다시 돌린다
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+		exceptionFormat = 'full'
+	}
 }
