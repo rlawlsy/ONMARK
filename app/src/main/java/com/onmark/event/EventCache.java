@@ -30,9 +30,10 @@ class EventCache {
     }
 
     static final String LIST = "cache:events";
+    private static final String KEY = "cache:event:";
 
     static String key(int id) {
-        return "cache:event:" + id;
+        return KEY + id;
     }
 
     private static final Logger log = LoggerFactory.getLogger(EventCache.class);
@@ -109,6 +110,16 @@ class EventCache {
         } catch (RuntimeException e) {
             log.warn("cache_del_fail: {}", e.getMessage());
         }
+    }
+
+    /** 모두 지우고 적중률도 처음부터 다시 센다. 부하 시험 초기화에만 쓴다. */
+    void clear() {
+        if (redisStatus.isReady()) {
+            redis.delete(LIST);
+            redis.delete(redis.keys(KEY + "*"));
+        }
+        hits.reset();
+        misses.reset();
     }
 
     private void remember(String key, Object value) {

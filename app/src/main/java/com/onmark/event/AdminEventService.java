@@ -1,6 +1,7 @@
 package com.onmark.event;
 
 import com.onmark.common.NotFoundException;
+import com.onmark.registration.RosterRepository;
 import com.onmark.registration.SeatGate;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -13,17 +14,34 @@ class AdminEventService {
     private final EventEditor editor;
     private final EventCache cache;
     private final SeatGate gate;
+    private final RosterRepository roster;
 
-    AdminEventService(EventRepository events, EventEditor editor, EventCache cache, SeatGate gate) {
+    AdminEventService(EventRepository events, EventEditor editor, EventCache cache, SeatGate gate,
+            RosterRepository roster) {
         this.events = events;
         this.editor = editor;
         this.cache = cache;
         this.gate = gate;
+        this.roster = roster;
     }
 
     /** 학생회 화면은 방금 바뀐 값이 보여야 하므로 캐시를 거치지 않는다. */
     List<EventView> list() {
         return events.findAllViews();
+    }
+
+    record Roster(EventView event, List<RosterRepository.Confirmed> registrations, List<RosterRepository.Waiting> waiting) {
+    }
+
+    Roster roster(int id) {
+        return new Roster(view(id), roster.findConfirmed(id), roster.findWaiting(id));
+    }
+
+    /** 부하 시험용: 모든 신청을 지우고 정원을 다시 맞춘다. */
+    void reset(int seats) {
+        roster.reset(seats);
+        cache.clear();
+        gate.forgetAll();
     }
 
     EventView create(EventForm form) {
@@ -48,6 +66,10 @@ class AdminEventService {
 
     private EventView refreshed(int id) {
         forget(id);
+        return view(id);
+    }
+
+    private EventView view(int id) {
         return events.findView(id).orElseThrow(() -> new NotFoundException("없는 행사입니다"));
     }
 

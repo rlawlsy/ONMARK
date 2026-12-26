@@ -1,5 +1,6 @@
 package com.onmark.event;
 
+import com.onmark.stats.LiveStats;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -32,10 +33,16 @@ class AdminEventController {
     record RemovedResponse(boolean removed) {
     }
 
-    private final AdminEventService service;
+    record LiveResponse(long now, boolean dbOk, EventView event, boolean shared, List<LiveStats.Server> servers,
+            List<LiveStats.Second> seconds) {
+    }
 
-    AdminEventController(AdminEventService service) {
+    private final AdminEventService service;
+    private final EventMonitor monitor;
+
+    AdminEventController(AdminEventService service, EventMonitor monitor) {
         this.service = service;
+        this.monitor = monitor;
     }
 
     @GetMapping
@@ -65,5 +72,17 @@ class AdminEventController {
     RemovedResponse delete(@PathVariable int id) {
         service.delete(id);
         return new RemovedResponse(true);
+    }
+
+    @GetMapping(ONE + "/registrations")
+    AdminEventService.Roster roster(@PathVariable int id) {
+        return service.roster(id);
+    }
+
+    @GetMapping(ONE + "/live")
+    LiveResponse live(@PathVariable int id) {
+        EventMonitor.Snapshot now = monitor.look(id);
+        return new LiveResponse(System.currentTimeMillis(), now.dbOk(), now.event(), now.live().shared(),
+                now.live().servers(), now.live().seconds());
     }
 }

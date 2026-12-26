@@ -101,6 +101,15 @@ public class SeatGate {
         }
     }
 
+    /** 모든 행사의 숫자를 지운다. 부하 시험 초기화에만 쓴다(KEYS는 Redis 전체를 훑는다). */
+    public void forgetAll() {
+        if (redisStatus.isReady()) {
+            for (SeatKind kind : SeatKind.values()) {
+                redis.delete(redis.keys(kind.prefix + "*"));
+            }
+        }
+    }
+
     private boolean fill(SeatKind kind, int eventId) {
         Optional<SeatInfo> found = registrations.findSeatInfo(eventId);
         if (found.isEmpty()) {
