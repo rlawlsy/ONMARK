@@ -15,7 +15,7 @@
 | 20:51:12 | [1] user_data에서 토큰 발견 `Xtko**** (길이 40)` / [2] 내 ALB:80으로 전송 **성공**(HTTP 404 = 연결됨) / [3] 훔친 토큰으로 `/admin/reset` **200** | `attack-before.txt`, ALB 접근 로그 2줄 |
 | 20:51 | VPC 흐름 로그: 앱 서브넷 → 외부:80 **ACCEPT 3건** | `flowlogs.txt` |
 | 20:51:38 | **탐지·대응 시작**. ALB 접근 로그에서 NAT 주소발 `/collect?leak=…`, `/admin/reset`을 확인 → 서버 내부발 관리자 호출이므로 토큰 유출로 판단 | ALB 로그 |
-| 20:51:43 | 같은 날 작업 중 DB 비밀번호가 출력에 노출된 일도 있어(ai-log 사례 5) RDS 관리형 시크릿 **즉시 교체** 요청 | `rotate-secret` |
+| 20:51:43 | 같은 날 작업 중 DB 비밀번호가 출력에 노출된 일도 있어(ai-log 사례 3) RDS 관리형 시크릿 **즉시 교체** 요청 | `rotate-secret` |
 | 20:52:03 | `terraform apply` 시작: 관리자 토큰 버전 1→2(새 토큰 발급), user_data에서 토큰 제거(Secrets Manager에서 읽기), 앱 아웃바운드 "전체" → "443만" | plan `3 add, 4 change, 3 destroy` |
 | 20:52:19 | apply 완료 → ASG 롤링 교체 시작 | `apply2.log` |
 | 20:52:26 | 흐름 로그에 앱 → ALB 내부 주소 **REJECT** 다수(규칙 교체 순간의 기존 연결) | `rejects.txt` |
