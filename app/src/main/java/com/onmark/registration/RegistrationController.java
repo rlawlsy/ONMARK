@@ -18,7 +18,15 @@ class RegistrationController {
 
     @PostMapping("/api/events/{id:\\d{1,9}}/register")
     ResponseEntity<RegistrationResult> register(@PathVariable int id, @RequestBody Student student) {
-        RegistrationResult result = service.register(id, student);
+        return created(service.register(id, student));
+    }
+
+    @PostMapping("/api/events/{id:\\d{1,9}}/wait")
+    ResponseEntity<RegistrationResult> joinWaitlist(@PathVariable int id, @RequestBody Student student) {
+        return created(service.joinWaitlist(id, student));
+    }
+
+    private static ResponseEntity<RegistrationResult> created(RegistrationResult result) {
         int status = result.result() == Code.OK ? 201 : result.result().status; // 201은 "새로 만들었다"는 뜻이다
         return ResponseEntity.status(status).body(result);
     }

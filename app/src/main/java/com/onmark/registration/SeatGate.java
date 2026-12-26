@@ -16,7 +16,7 @@ import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
 /**
- * DB 앞의 문지기. Redis의 seats:행사번호에 남은 자리 수를 적어 두고, 여기서 하나를 줄인 사람만 DB로 보낸다.
+ * DB 앞의 문지기. Redis의 seats:행사번호(대기는 waits:)에 남은 자리 수를 적어 두고, 여기서 하나를 줄인 사람만 DB로 보낸다.
  * 최종 판정은 DB가 한다. 이 숫자는 10초마다 사라지고 DB 값으로 다시 채워지므로, 서버가 자리를 줄인 채 죽어도
  * 곧 맞춰진다.
  */
@@ -31,7 +31,7 @@ class SeatGate {
             if not v then return 'EMPTY' end
             local n = tonumber(v)
             if not n then return v end
-            if n <= 0 then return 'SOLD_OUT' end
+            if n <= 0 then return ARGV[1] end
             redis.call('DECR', KEYS[1])
             return 'OK'""", String.class);
 
@@ -64,15 +64,15 @@ class SeatGate {
     }
 
     /** 자리를 하나 잡는다. OK가 아니면 거절 이유다. */
-    Code take(int eventId) {
-        String key = key(eventId);
+    Code take(SeatKind kind, int eventId) {
+        String key = kind.prefix + eventId;
         for (int i = 0; i < 3; i++) {
-            String answer = redis.execute(TAKE, List.of(key));
+            String answer = redis.execute(TAKE, List.of(key), kind.full.name());
             if (!answer.equals("EMPTY")) {
                 return Code.valueOf(answer);
             }
             // 숫자가 없으면 DB에서 읽어 채우고 다시 한다. 동시에 여럿이 와도 한 명만 읽는다.
-            boolean exists = singleFlight.run(key, () -> fill(eventId));
+            boolean exists = singleFlight.run(key, () -> fill(kind, eventId));
             if (!exists) {
                 return Code.NOT_FOUND;
             }
@@ -81,21 +81,21 @@ class SeatGate {
     }
 
     /** 잡았던 자리를 돌려준다. 실패해도 ttl이 지나면 DB 값으로 맞춰진다. */
-    void giveBack(int eventId) {
+    void giveBack(SeatKind kind, int eventId) {
         try {
-            redis.execute(GIVE_BACK, List.of(key(eventId)));
+            redis.execute(GIVE_BACK, List.of(kind.prefix + eventId));
         } catch (DataAccessException e) {
             log.warn("give_back_fail: {}", e.getMessage());
         }
     }
 
-    private boolean fill(int eventId) {
+    private boolean fill(SeatKind kind, int eventId) {
         Optional<SeatInfo> found = registrations.findSeatInfo(eventId);
         if (found.isEmpty()) {
             return false;
         }
         SeatInfo info = found.get();
-        String value = String.valueOf(info.remaining());
+        String value = String.valueOf(kind == SeatKind.SEATS ? info.remaining() : info.waitable());
         Duration keep = ttl;
         if (info.closed()) {
             value = Code.CLOSED.name();
@@ -104,11 +104,7 @@ class SeatGate {
             // 오픈 전 표시는 오픈 시각까지만 남겨, 열리는 순간 자리 수로 바뀌게 한다.
             keep = Duration.ofMillis(Math.min(info.opensInMs(), ttl.toMillis()));
         }
-        redis.opsForValue().setIfAbsent(key(eventId), value, keep);
+        redis.opsForValue().setIfAbsent(kind.prefix + eventId, value, keep);
         return true;
-    }
-
-    private static String key(int eventId) {
-        return "seats:" + eventId;
     }
 }
