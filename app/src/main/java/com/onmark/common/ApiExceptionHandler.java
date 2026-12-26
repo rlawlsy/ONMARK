@@ -36,6 +36,12 @@ class ApiExceptionHandler {
         return Map.of("error", "JSON 형식이 아닙니다");
     }
 
+    @ExceptionHandler(BodyLimit.TooLargeException.class)
+    @ResponseStatus(HttpStatus.CONTENT_TOO_LARGE)
+    Map<String, String> tooLarge() {
+        return Map.of("error", "요청이 너무 큽니다");
+    }
+
     @ExceptionHandler({NoResourceFoundException.class, HttpRequestMethodNotSupportedException.class})
     @ResponseStatus(HttpStatus.NOT_FOUND)
     Map<String, String> noRoute() {

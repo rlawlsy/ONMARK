@@ -36,4 +36,10 @@ class RegistrationController {
         RegistrationResult result = service.cancel(id, student);
         return ResponseEntity.status(result.result().status).body(result);
     }
+
+    @PostMapping("/api/my")
+    ResponseEntity<RegistrationResult> mine(@RequestBody Student student) {
+        RegistrationResult result = service.findMine(student);
+        return ResponseEntity.status(result.result().status).body(result);
+    }
 }

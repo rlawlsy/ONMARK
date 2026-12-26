@@ -1,6 +1,11 @@
 package com.onmark.registration;
 
 import com.onmark.registration.RegistrationResult.Code;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -66,6 +71,35 @@ class RegistrationRepository {
                 """)
                 .param("eventId", eventId).param("studentId", studentId).param("pinHash", pinHash)
                 .query(Boolean.class).single();
+    }
+
+    record StoredRegistration(MyRegistration view, String pinHash) {
+    }
+
+    /** 한 학번의 신청과 대기 전부. 비밀번호가 맞는지는 부르는 쪽에서 본다. */
+    List<StoredRegistration> findByStudent(String studentId) {
+        return jdbc.sql("""
+                SELECT m.*, e.title, e.place, e.held_at FROM (
+                  SELECT event_id, 'CONFIRMED' AS status, ticket_no, NULL::int AS position, created_at, pin_hash
+                  FROM registrations WHERE student_id = :studentId
+                  UNION ALL
+                  SELECT w.event_id, 'WAITING', NULL,
+                    (SELECT count(*)::int FROM waitlist x WHERE x.event_id = w.event_id AND x.id <= w.id), w.created_at, w.pin_hash
+                  FROM waitlist w WHERE w.student_id = :studentId
+                ) m JOIN events e ON e.id = m.event_id ORDER BY m.created_at
+                """)
+                .param("studentId", studentId)
+                .query((row, n) -> new StoredRegistration(
+                        new MyRegistration(row.getInt("event_id"), row.getString("status"),
+                                row.getObject("ticket_no", Integer.class), row.getObject("position", Integer.class),
+                                instant(row, "created_at"), row.getString("title"), row.getString("place"), instant(row, "held_at")),
+                        row.getString("pin_hash")))
+                .list();
+    }
+
+    private static Instant instant(ResultSet row, String column) throws SQLException {
+        OffsetDateTime time = row.getObject(column, OffsetDateTime.class);
+        return time == null ? null : time.toInstant();
     }
 
     // ---------- 아래는 WaitlistService가 한 트랜잭션으로 묶어 부른다 ----------

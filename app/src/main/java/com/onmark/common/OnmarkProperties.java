@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record OnmarkProperties(
         String instance, String version, boolean seedSample,
         boolean cacheEnabled, int cacheTtlSec, boolean redisGate, int seatTtlSec,
-        String pinSecret) {
+        String pinSecret, int pinMaxFails, int pinWindowSec) {
 
     public OnmarkProperties {
         if (instance == null || instance.isBlank()) {

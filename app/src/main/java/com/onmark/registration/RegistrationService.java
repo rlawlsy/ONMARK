@@ -1,7 +1,9 @@
 package com.onmark.registration;
 
 import com.onmark.common.BadRequestException;
+import com.onmark.registration.RegistrationRepository.StoredRegistration;
 import com.onmark.registration.RegistrationResult.Code;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -21,13 +23,15 @@ class RegistrationService {
     private final WaitlistService waitlist;
     private final PinHasher pinHasher;
     private final SeatGate gate;
+    private final PinLimiter pinLimiter;
 
     RegistrationService(RegistrationRepository registrations, WaitlistService waitlist, PinHasher pinHasher,
-            SeatGate gate) {
+            SeatGate gate, PinLimiter pinLimiter) {
         this.registrations = registrations;
         this.waitlist = waitlist;
         this.pinHasher = pinHasher;
         this.gate = gate;
+        this.pinLimiter = pinLimiter;
     }
 
     RegistrationResult register(int eventId, Student student) {
@@ -48,15 +52,32 @@ class RegistrationService {
 
     RegistrationResult cancel(int eventId, Student student) {
         String pinHash = checkAndHash(eventId, student);
-        if (!registrations.exists(eventId, student.studentId(), pinHash)) {
-            return RegistrationResult.rejected(Code.WRONG_PIN);
+        return pinLimiter.attempt(student.studentId(), () -> cancelIfMine(eventId, student.studentId(), pinHash));
+    }
+
+    private Optional<RegistrationResult> cancelIfMine(int eventId, String studentId, String pinHash) {
+        if (!registrations.exists(eventId, studentId, pinHash)) {
+            return Optional.empty();
         }
-        Optional<SeatKind> freed = waitlist.cancel(eventId, student.studentId(), pinHash);
+        Optional<SeatKind> freed = waitlist.cancel(eventId, studentId, pinHash);
         // Redis 자리는 DB에 취소가 확정된 뒤에 돌려준다. 먼저 돌려주면 아직 없는 자리로 사람을 보내게 된다.
         if (freed.isPresent() && gate.isOpen()) {
             gate.giveBack(freed.get(), eventId);
         }
-        return RegistrationResult.cancelled(); // 동시에 두 번 눌러도 자리는 한 번만 늘고, 둘 다 취소된 것으로 답한다
+        // 동시에 두 번 눌러도 자리는 한 번만 늘고, 둘 다 취소된 것으로 답한다.
+        return Optional.of(RegistrationResult.cancelled());
+    }
+
+    /** 비밀번호가 맞는 신청과 대기만 보여 준다. 행사마다 다른 비밀번호를 쓸 수 있다. */
+    RegistrationResult findMine(Student student) {
+        check(student);
+        return pinLimiter.attempt(student.studentId(), () -> {
+            List<MyRegistration> mine = registrations.findByStudent(student.studentId()).stream()
+                    .filter(r -> r.pinHash().equals(pinHasher.hash(r.view().eventId(), student.studentId(), student.pin())))
+                    .map(StoredRegistration::view)
+                    .toList();
+            return mine.isEmpty() ? Optional.empty() : Optional.of(RegistrationResult.mine(mine));
+        });
     }
 
     /** Redis에서 자리를 먼저 잡은 사람만 DB에 저장(save)하러 간다. success는 자리를 실제로 쓴 결과다. */
@@ -90,12 +111,16 @@ class RegistrationService {
     }
 
     private String checkAndHash(int eventId, Student student) {
+        check(student);
+        return pinHasher.hash(eventId, student.studentId(), student.pin());
+    }
+
+    private static void check(Student student) {
         if (student.studentId() == null || !student.studentId().matches("[0-9]{8}")) {
             throw new BadRequestException("학번은 숫자 8자리입니다");
         }
         if (student.pin() == null || !student.pin().matches("[0-9]{4}")) {
             throw new BadRequestException("비밀번호는 숫자 4자리입니다");
         }
-        return pinHasher.hash(eventId, student.studentId(), student.pin());
     }
 }

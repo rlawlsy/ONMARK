@@ -59,6 +59,8 @@ onmark:
   redis-gate: ${REDIS_GATE:true} # 자리 선차감(전/후 비교용 스위치)
   seat-ttl-sec: ${SEAT_TTL_SEC:10} # Redis 자리 수를 DB 값으로 다시 맞추는 주기
   pin-secret: ${PIN_SECRET:} # 비밀번호 4자리를 바꿔 저장할 때 쓰는 키. 없으면 서버가 켜지지 않는다
+  pin-max-fails: ${PIN_MAX_FAILS:5}
+  pin-window-sec: ${PIN_WINDOW_SEC:600}
   sslmode: # DB_SSL 값에 따라 고른다
     "true": verify-full
     "false": disable
