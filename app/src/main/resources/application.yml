@@ -1,0 +1,62 @@
+# 설정은 모두 환경 변수로 받는다. 이름과 기본값은 Node 서버와 같다.
+server:
+  port: ${PORT:8080}
+  address: ${HOST:0.0.0.0}
+  shutdown: graceful # 종료 신호를 받으면 처리 중인 요청은 끝내고 닫는다
+  tomcat:
+    keep-alive-timeout: 65s # ALB idle timeout(60s)보다 길게. 앱이 먼저 닫으면 그 순간 실려 온 요청이 502가 된다
+    max-keep-alive-requests: -1 # 기본값은 요청 100개마다 연결을 닫는다. 위와 같은 이유로 끈다
+    accept-count: 1024
+
+spring:
+  application.name: onmark
+  lifecycle.timeout-per-shutdown-phase: 10s
+  # 요청마다 가상 스레드를 쓴다. DB가 멈춰 요청들이 몇 초씩 기다려도 스레드 200개(Tomcat 기본)가 바닥나
+  # /healthz까지 막히는 일이 없다. 동시에 DB로 가는 수는 아래 연결 풀이 제한한다.
+  threads.virtual.enabled: true
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5432}/${DB_NAME:onmark}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL:20} # 최소 연결 수를 따로 정하지 않으면 늘 이만큼 열어 둔다
+      connection-timeout: ${DB_CONNECT_TIMEOUT_MS:3000}
+      initialization-fail-timeout: -1 # 켜질 때 DB가 없어도 바로 죽지 않고 Flyway가 다시 시도한다
+      data-source-properties:
+        # 암호화만 하고 인증서를 확인하지 않으면 가짜 DB에도 붙는다. AWS가 공개한 RDS 인증서로 확인한다.
+        sslmode: ${onmark.sslmode.${DB_SSL:true}}
+        sslrootcert: ${DB_CA_FILE:certs/rds-ap-southeast-2.pem}
+        ApplicationName: ${PGAPPNAME:onmark}
+        connectTimeout: 3
+        socketTimeout: 7 # 초. DB 쪽 제한(5초)이 먼저다. 연결이 조용히 끊겨 답이 영영 안 올 때만 걸린다
+        tcpKeepAlive: true
+        # 앱이 행사 줄을 잠근 채 멈추면 그 행사의 신청이 모두 막힌다. DB가 5초 뒤 연결을 끊어 잠금을 푼다.
+        options: -c statement_timeout=5000 -c idle_in_transaction_session_timeout=5000
+
+  flyway:
+    connect-retries: 1000
+    connect-retries-interval: 3s
+
+  jpa:
+    open-in-view: false # 켜 두면 응답을 다 보낼 때까지 DB 연결을 쥐고 있다
+    hibernate.ddl-auto: validate # 표는 Flyway가 만들고, 엔티티와 맞는지만 확인한다
+
+  data.redis:
+    url: ${REDIS_URL:redis://127.0.0.1:6379}
+    connect-timeout: 2s
+    timeout: 2s # Redis가 답이 없으면 건너뛰고 DB로 간다
+
+logging:
+  structured.format.console: logstash # 한 줄에 JSON 하나
+
+onmark:
+  instance: ${INSTANCE_ID:}
+  version: ${APP_VERSION:dev} # 배포한 커밋. 이미지를 만들 때 넣는다
+  seed-sample: ${SEED_SAMPLE:true}
+  cache-enabled: ${CACHE_ENABLED:true} # 행사 캐시(전/후 비교용 스위치)
+  cache-ttl-sec: ${CACHE_TTL_SEC:2}
+  redis-gate: ${REDIS_GATE:true} # 자리 선차감(전/후 비교용 스위치)
+  sslmode: # DB_SSL 값에 따라 고른다
+    "true": verify-full
+    "false": disable

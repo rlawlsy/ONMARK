@@ -23,3 +23,6 @@ app/public/
 tmp/
 **/.tflint.d/
 tmp/
+# java
+.gradle/
+app/build/

@@ -17,7 +17,11 @@ const REDIS = {
   host: process.env.TEST_REDIS_HOST || '127.0.0.1',
   port: Number(process.env.TEST_REDIS_PORT || 16379),
 };
-const SERVER = process.env.TEST_SERVER_JS || path.join(__dirname, '..', '..', 'server.js');
+const APP_DIR = path.join(__dirname, '..', '..');
+const SERVER = process.env.TEST_SERVER_JS || path.join(APP_DIR, 'server.js');
+// TEST_SERVER_JAR를 주면 같은 시험을 Spring 서버로 돌린다.
+const command = () => (process.env.TEST_SERVER_JAR
+  ? ['java', ['-jar', path.resolve(APP_DIR, process.env.TEST_SERVER_JAR)]] : [process.execPath, [SERVER]]);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -72,7 +76,8 @@ async function setup(fileNo) {
 
   async function startApp(env = {}) {
     const port = await freePort();
-    const child = spawn(process.execPath, [SERVER], {
+    const child = spawn(...command(), {
+      cwd: APP_DIR,
       env: {
         ...process.env, PORT: String(port), INSTANCE_ID: `app-${children.length + 1}`,
         DB_HOST: '127.0.0.1', DB_PORT: String(dbProxy.port), DB_USER: PG.user, DB_PASSWORD: PG.password,
@@ -93,7 +98,7 @@ async function setup(fileNo) {
         return r.status === 200 && (env.REDIS_URL === '' || body.redis === 'ok');
       } catch { return false; }
     };
-    await until(ready, 15_000, '앱이 뜨지 않음');
+    await until(ready, process.env.TEST_SERVER_JAR ? 60_000 : 15_000, '앱이 뜨지 않음');
     return {
       base, ready, child,
       register: (eventId, studentId, pin = '1234') => post(base, `/api/events/${eventId}/register`, { studentId, pin }),

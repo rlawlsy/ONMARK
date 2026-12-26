@@ -1,0 +1,39 @@
+package com.onmark.common;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+/** 컨트롤러에서 난 예외를 응답으로 바꾸는 한 곳. */
+@RestControllerAdvice
+class ApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    Map<String, String> notFound(NotFoundException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, HttpRequestMethodNotSupportedException.class})
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    Map<String, String> noRoute() {
+        return Map.of("error", "not_found");
+    }
+
+    /** 나머지는 대부분 DB 장애다. 자세한 내용은 기록에만 남긴다. */
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    Map<String, String> unavailable(Exception e, HttpServletRequest req) {
+        log.atError().addKeyValue("path", req.getRequestURI()).addKeyValue("msg", e.toString()).log("request_error");
+        return Map.of("error", "unavailable");
+    }
+}
