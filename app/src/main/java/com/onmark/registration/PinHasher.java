@@ -18,9 +18,6 @@ class PinHasher {
     private final SecretKeySpec key;
 
     PinHasher(OnmarkProperties props) {
-        if (props.pinSecret() == null || props.pinSecret().length() < 16) {
-            throw new IllegalStateException("PIN_SECRET(16자 이상)이 필요합니다");
-        }
         this.key = new SecretKeySpec(props.pinSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
