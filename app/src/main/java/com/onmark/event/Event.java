@@ -32,6 +32,12 @@ class Event {
 
     /** 새 행사. 처음에는 남은 자리가 정원과 같다. */
     Event(EventForm form) {
+        change(form);
+    }
+
+    /** 정원이 바뀌면 이미 신청한 사람을 뺀 만큼이 남은 자리가 된다. */
+    void change(EventForm form) {
+        int taken = taken();
         this.title = form.title();
         this.place = form.place();
         this.description = form.description();
@@ -39,10 +45,28 @@ class Event {
         this.opensAt = form.opensAt();
         this.waitLimit = form.waitLimit();
         this.capacity = form.capacity();
-        this.remaining = form.capacity();
+        this.remaining = form.capacity() - taken;
+    }
+
+    /** 이미 신청한 사람 수. */
+    int taken() {
+        return capacity - remaining;
+    }
+
+    /** 마감하거나 다시 연다. 이미 마감했으면 처음 마감한 시각을 그대로 둔다. */
+    void setClosed(boolean closed) {
+        if (!closed) {
+            closedAt = null;
+        } else if (closedAt == null) {
+            closedAt = Instant.now();
+        }
     }
 
     Integer getId() {
         return id;
+    }
+
+    int getRemaining() {
+        return remaining;
     }
 }

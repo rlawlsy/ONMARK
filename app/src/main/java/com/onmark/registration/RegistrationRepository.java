@@ -152,6 +152,17 @@ class RegistrationRepository {
         jdbc.sql("UPDATE events SET remaining = remaining + 1 WHERE id = :eventId").param("eventId", eventId).update();
     }
 
+    void removeSeat(int eventId) {
+        jdbc.sql("UPDATE events SET remaining = remaining - 1 WHERE id = :eventId").param("eventId", eventId).update();
+    }
+
+    boolean hasStudents(int eventId) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM registrations WHERE event_id = :eventId)
+                  OR EXISTS (SELECT 1 FROM waitlist WHERE event_id = :eventId)
+                """).param("eventId", eventId).query(Boolean.class).single();
+    }
+
     boolean deleteRegistration(int eventId, String studentId, String pinHash) {
         return jdbc.sql("DELETE FROM registrations WHERE event_id = :eventId AND student_id = :studentId AND pin_hash = :pinHash")
                 .param("eventId", eventId).param("studentId", studentId).param("pinHash", pinHash).update() == 1;

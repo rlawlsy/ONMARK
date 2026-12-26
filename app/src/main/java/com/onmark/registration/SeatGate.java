@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
  * 곧 맞춰진다.
  */
 @Component
-class SeatGate {
+public class SeatGate {
 
     private static final Logger log = LoggerFactory.getLogger(SeatGate.class);
 
@@ -86,6 +86,18 @@ class SeatGate {
             redis.execute(GIVE_BACK, List.of(kind.prefix + eventId));
         } catch (DataAccessException e) {
             log.warn("give_back_fail: {}", e.getMessage());
+        }
+    }
+
+    /** 행사가 바뀌면 적어 둔 숫자를 지운다. 다음 신청이 DB에서 새로 읽어 채운다. */
+    public void forget(int eventId) {
+        if (!isOpen()) {
+            return;
+        }
+        try {
+            redis.delete(List.of(SeatKind.SEATS.prefix + eventId, SeatKind.WAITS.prefix + eventId));
+        } catch (DataAccessException e) {
+            log.warn("forget_fail: {}", e.getMessage());
         }
     }
 

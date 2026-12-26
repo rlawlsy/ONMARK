@@ -5,6 +5,7 @@ import com.onmark.registration.RegistrationRepository.WaitState;
 import com.onmark.registration.RegistrationResult.Code;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -14,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 같은 클래스 안에서 부르면 묶이지 않는다.
  */
 @Service
-class WaitlistService {
+public class WaitlistService {
 
     private final RegistrationRepository registrations;
 
@@ -66,5 +67,19 @@ class WaitlistService {
             return Optional.of(SeatKind.SEATS);
         }
         return registrations.deleteWaiting(eventId, studentId, pinHash) ? Optional.of(SeatKind.WAITS) : Optional.empty();
+    }
+
+    /** 정원이 늘어 남은 자리가 생기면 대기자에게 먼저 준다. 행사 줄을 잠근 트랜잭션 안에서만 부를 수 있다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void fillSeats(int eventId, int seats) {
+        for (int left = seats; left > 0 && registrations.promoteNext(eventId); left--) {
+            registrations.removeSeat(eventId);
+        }
+    }
+
+    /** 신청했거나 줄을 선 사람이 있는지. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean hasStudents(int eventId) {
+        return registrations.hasStudents(eventId);
     }
 }
