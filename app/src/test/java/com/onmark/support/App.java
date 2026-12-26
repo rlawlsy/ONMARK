@@ -81,7 +81,8 @@ public final class App {
                 try {
                     return HTTP.send(request.build(), BodyHandlers.ofString());
                 } catch (ConnectException e) {
-                    // 300명이 한꺼번에 붙을 때 가끔 연결이 거절된다. 서버에 닿지 않은 요청이라 다시 보내도 결과가 바뀌지 않는다.
+                    // Windows는 서버가 받아 주기 전의 연결을 200개까지만 세워 두고 나머지는 바로 거절한다(accept-count를 키워도
+                    // 같다. Linux는 거절하지 않는다). 서버에 닿지 않은 요청이라 다시 보내도 신청 결과는 바뀌지 않는다.
                     if (attempt == 3) {
                         throw e;
                     }
