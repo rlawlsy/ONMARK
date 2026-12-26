@@ -9,14 +9,26 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** 빌드된 화면(app/public)을 내보낸다. */
+/** 학생회 주소에 토큰 확인을 걸고, 빌드된 화면(app/public)을 내보낸다. */
 @Configuration
 class WebConfig implements WebMvcConfigurer {
 
     private static final String PUBLIC = "file:public/";
+
+    private final AdminInterceptor admin;
+
+    WebConfig(AdminInterceptor admin) {
+        this.admin = admin;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(admin).addPathPatterns("/api/admin/**", "/admin/reset");
+    }
 
     /**
      * 수정 시각(Last-Modified)은 쓰지 않는다. 배포를 되돌리면 파일이 더 옛것이 되는데, 그러면 "바뀌지 않았다"고 답해

@@ -107,7 +107,7 @@ async function setup(fileNo) {
       wait: (eventId, studentId, pin = '1234') => post(base, `/api/events/${eventId}/wait`, { studentId, pin }),
       admin: async (path, body, method = body ? 'POST' : 'GET') => {
         const r = await fetch(`${base}/api/admin${path}`, {
-          method, headers: { 'x-admin-token': 'test-token' }, body: body && JSON.stringify(body) });
+          method, headers: { 'x-admin-token': 'test-token', 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
         return { status: r.status, body: await r.json() };
       },
     };

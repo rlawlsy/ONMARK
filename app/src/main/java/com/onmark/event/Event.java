@@ -29,4 +29,20 @@ class Event {
 
     protected Event() { // JPA가 객체를 만들 때 쓴다
     }
+
+    /** 새 행사. 처음에는 남은 자리가 정원과 같다. */
+    Event(EventForm form) {
+        this.title = form.title();
+        this.place = form.place();
+        this.description = form.description();
+        this.heldAt = form.heldAt();
+        this.opensAt = form.opensAt();
+        this.waitLimit = form.waitLimit();
+        this.capacity = form.capacity();
+        this.remaining = form.capacity();
+    }
+
+    Integer getId() {
+        return id;
+    }
 }

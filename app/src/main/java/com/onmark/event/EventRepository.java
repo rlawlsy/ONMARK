@@ -17,4 +17,8 @@ interface EventRepository extends JpaRepository<Event, Integer> {
 
     @Query("select new com.onmark.event.EventView(" + COLUMNS + ", e.description) from Event e where e.id = :id")
     Optional<EventView> findView(int id);
+
+    /** 학생회 목록. 새로 만든 행사가 위에 오고 설명도 들어 있다. */
+    @Query("select new com.onmark.event.EventView(" + COLUMNS + ", e.description) from Event e order by e.id desc")
+    List<EventView> findAllViews();
 }

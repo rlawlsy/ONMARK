@@ -42,6 +42,9 @@ spring:
     open-in-view: false # 켜 두면 응답을 다 보낼 때까지 DB 연결을 쥐고 있다
     hibernate.ddl-auto: validate # 표는 Flyway가 만들고, 엔티티와 맞는지만 확인한다
 
+  jackson.deserialization.accept-float-as-int: false # 정원 1.5를 1로 받지 않고 거절한다
+  jackson.mapper.allow-coercion-of-scalars: false # 숫자 자리에 온 글자 "10"도 거절한다
+
   data.redis:
     url: ${REDIS_URL:redis://127.0.0.1:6379}
     connect-timeout: 2s
@@ -58,6 +61,7 @@ onmark:
   cache-ttl-sec: ${CACHE_TTL_SEC:2}
   redis-gate: ${REDIS_GATE:true} # 자리 선차감(전/후 비교용 스위치)
   seat-ttl-sec: ${SEAT_TTL_SEC:10} # Redis 자리 수를 DB 값으로 다시 맞추는 주기
+  admin-token: ${ADMIN_TOKEN:} # 비어 있으면 학생회 기능을 아무도 쓸 수 없다
   pin-secret: ${PIN_SECRET:} # 비밀번호 4자리를 바꿔 저장할 때 쓰는 키. 없으면 서버가 켜지지 않는다
   pin-max-fails: ${PIN_MAX_FAILS:5}
   pin-window-sec: ${PIN_WINDOW_SEC:600}

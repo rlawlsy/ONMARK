@@ -4,6 +4,7 @@ import com.onmark.common.OnmarkProperties;
 import com.onmark.common.RedisStatus;
 import com.onmark.common.SingleFlight;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Supplier;
@@ -26,6 +27,12 @@ class EventCache {
     }
 
     private record Last(Object value, long at, long failedAt) {
+    }
+
+    static final String LIST = "cache:events";
+
+    static String key(int id) {
+        return "cache:event:" + id;
     }
 
     private static final Logger log = LoggerFactory.getLogger(EventCache.class);
@@ -89,6 +96,18 @@ class EventCache {
             }
             last.computeIfPresent(key, (k, l) -> new Last(l.value, l.at, System.currentTimeMillis()));
             return new Cached<>((T) old.value, "STALE");
+        }
+    }
+
+    /** 행사가 바뀌면 Redis의 예전 값을 지운다. 실패해도 2초 뒤 사라진다. */
+    void evict(int id) {
+        if (!redisStatus.isReady()) {
+            return;
+        }
+        try {
+            redis.delete(List.of(LIST, key(id)));
+        } catch (RuntimeException e) {
+            log.warn("cache_del_fail: {}", e.getMessage());
         }
     }
 
