@@ -4,6 +4,7 @@ import com.onmark.registration.RegistrationResult.Code;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 신청은 JPA 대신 SQL을 직접 쓴다. JPA의 "꺼내 와서 고치고 저장"은 그 사이에 다른 사람이 끼어들 틈이 생긴다. */
 @Repository
@@ -48,6 +49,36 @@ class RegistrationRepository {
                 .param("eventId", eventId)
                 .query((row, n) -> new SeatInfo(row.getInt("remaining"), row.getBoolean("closed"), row.getLong("opens_in_ms")))
                 .optional();
+    }
+
+    /** 학번과 비밀번호가 맞는 신청이 있는지. */
+    boolean exists(int eventId, String studentId, String pinHash) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM registrations
+                  WHERE event_id = :eventId AND student_id = :studentId AND pin_hash = :pinHash)
+                """)
+                .param("eventId", eventId).param("studentId", studentId).param("pinHash", pinHash)
+                .query(Boolean.class).single();
+    }
+
+    /**
+     * 신청을 지우고 자리를 하나 늘린다. 둘 다 되거나 둘 다 안 된다. 이미 취소돼 지울 것이 없으면 false.
+     * 행사 줄을 먼저 잠근다. 신청도 행사 줄부터 잠그므로, 순서가 같아야 서로를 기다리다 멈추는 일이 없다.
+     */
+    @Transactional
+    boolean cancel(int eventId, String studentId, String pinHash) {
+        jdbc.sql("SELECT id FROM events WHERE id = :eventId FOR UPDATE")
+                .param("eventId", eventId).query(Integer.class).optional();
+        int deleted = jdbc.sql("""
+                DELETE FROM registrations
+                WHERE event_id = :eventId AND student_id = :studentId AND pin_hash = :pinHash
+                """)
+                .param("eventId", eventId).param("studentId", studentId).param("pinHash", pinHash).update();
+        if (deleted == 0) {
+            return false;
+        }
+        jdbc.sql("UPDATE events SET remaining = remaining + 1 WHERE id = :eventId").param("eventId", eventId).update();
+        return true;
     }
 
     /** 자리를 얻지 못한 이유. */

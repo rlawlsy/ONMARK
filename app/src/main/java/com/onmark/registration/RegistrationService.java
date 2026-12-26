@@ -54,6 +54,20 @@ class RegistrationService {
         }
     }
 
+    RegistrationResult cancel(int eventId, Student student) {
+        check(student);
+        String pinHash = pinHasher.hash(eventId, student.studentId(), student.pin());
+        if (!registrations.exists(eventId, student.studentId(), pinHash)) {
+            return RegistrationResult.rejected(Code.WRONG_PIN);
+        }
+        boolean freed = registrations.cancel(eventId, student.studentId(), pinHash);
+        // Redis 자리는 DB에 취소가 확정된 뒤에 돌려준다. 먼저 돌려주면 아직 없는 자리로 사람을 보내게 된다.
+        if (freed && gate.isOpen()) {
+            gate.giveBack(eventId);
+        }
+        return RegistrationResult.cancelled(); // 동시에 두 번 눌러도 자리는 한 번만 늘고, 둘 다 취소된 것으로 답한다
+    }
+
     /** DB에 신청을 저장한다. 최종 판정은 여기서 난다. */
     private RegistrationResult save(int eventId, Student student) {
         String pinHash = pinHasher.hash(eventId, student.studentId(), student.pin());
