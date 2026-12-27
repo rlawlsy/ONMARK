@@ -29,7 +29,8 @@ RUN PIN_SECRET=only-for-image-build java -XX:ArchiveClassesAtExit=onmark.jsa -Ds
       --spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect > /dev/null && test -s onmark.jsa
 ARG APP_VERSION=dev
 # TOMCAT_DIR: 배포 환경은 파일을 쓸 수 없다. 정해 두지 않으면 Tomcat이 임시 폴더를 만들려다 켜지지 못한다.
-ENV APP_VERSION=$APP_VERSION TOMCAT_DIR=/app
+ENV APP_VERSION=$APP_VERSION TOMCAT_DIR=/app WARMUP_SEC=10
 USER app
 EXPOSE 8080
-CMD ["java", "-XX:SharedArchiveFile=onmark.jsa", "-XX:MaxRAMPercentage=50", "-jar", "onmark.jar"]
+# TieredStopAtLevel=1: 기계어로 바꾸는 일을 가볍게 끝낸다. CPU가 반 개뿐이라, 더 빠른 코드를 만들려다 신청이 밀린다.
+CMD ["java", "-XX:TieredStopAtLevel=1", "-XX:SharedArchiveFile=onmark.jsa", "-XX:MaxRAMPercentage=50", "-jar", "onmark.jar"]

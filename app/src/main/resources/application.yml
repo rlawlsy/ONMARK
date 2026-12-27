@@ -66,6 +66,7 @@ onmark:
   pin-secret: ${PIN_SECRET:} # 비밀번호 4자리를 바꿔 저장할 때 쓰는 키. 없으면 서버가 켜지지 않는다
   pin-max-fails: ${PIN_MAX_FAILS:5}
   pin-window-sec: ${PIN_WINDOW_SEC:600}
+  warmup-sec: ${WARMUP_SEC:0} # 손님을 받기 전에 스스로 연습 요청을 보내는 시간. 이미지에서는 켜 둔다(Dockerfile)
   sslmode: # DB_SSL 값에 따라 고른다
     "true": verify-full
     "false": disable
