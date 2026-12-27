@@ -3,11 +3,11 @@
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const { setup, sid, until } = require('../../test/support/harness');
+const { setup, sid, until } = require('./support/server.cjs');
 const { openBrowser } = require('./browser.cjs');
 
 let env; let app; let b;
-before(async () => { env = await setup(6); [app, b] = await Promise.all([env.startApp(), openBrowser()]); });
+before(async () => { env = await setup(12); [app, b] = await Promise.all([env.startApp(), openBrowser()]); });
 after(async () => { await b.close(); await env.close(); });
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });

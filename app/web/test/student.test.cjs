@@ -2,11 +2,11 @@
 'use strict';
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, sid } = require('../../test/support/harness');
+const { setup, sid } = require('./support/server.cjs');
 const { openBrowser } = require('./browser.cjs');
 
 let env; let app; let b;
-before(async () => { env = await setup(5); [app, b] = await Promise.all([env.startApp(), openBrowser()]); });
+before(async () => { env = await setup(11); [app, b] = await Promise.all([env.startApp(), openBrowser()]); });
 after(async () => { await b.close(); await env.close(); });
 
 async function event(title, capacity, opensInMs, waitLimit) {

@@ -104,7 +104,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.19.0 # 화면 빌드 도구(Vite)가 20 이상을 요구한다
-      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21.0.13
+      - name: 화면을 붙일 서버 만들기
+        run: ./gradlew --no-daemon -q bootJar
         working-directory: app
       - run: npm ci --no-audit --no-fund
         working-directory: app/web
