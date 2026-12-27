@@ -82,7 +82,7 @@ resource "aws_ecs_service" "app" {
   # 새 컨테이너가 정상으로 확인된 뒤에 옛것을 내린다. 배포 중에도 항상 task_min개 이상이 요청을 받는다.
   deployment_minimum_healthy_percent = 100
   deployment_maximum_percent         = 200
-  health_check_grace_period_seconds  = 30
+  health_check_grace_period_seconds  = 90 # 0.5 vCPU에서 앱이 켜지는 데 15~30초 걸린다. 짧으면 켜지는 중인 컨테이너를 고장으로 보고 없앤다
 
   # 자동 되돌리기 1: 새 버전이 켜지지 않거나 헬스 체크를 통과하지 못하면 마지막으로 성공한 버전으로 돌아간다.
   deployment_circuit_breaker {

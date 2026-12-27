@@ -1,6 +1,9 @@
 **/node_modules
+.gradle
+build
 public
 test
+src/test
 web/test
 Dockerfile
 .dockerignore

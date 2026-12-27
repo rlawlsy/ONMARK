@@ -7,8 +7,9 @@ set -euo pipefail
 KIND=$1 GOOD=$2
 export AWS_REGION=${AWS_REGION:-ap-southeast-2} AWS_PAGER=""
 case $KIND in
-  crash) BREAK='RUN echo "process.exit(1)" > server.js' ;;
-  bug) BREAK='RUN sed -i "s/INSERT INTO registrations/INSERT INTO registratoins/" lib/registrations.js && grep -q registratoins lib/registrations.js' ;;
+  crash) BREAK='printf broken > onmark.jar' ;;
+  # 글자 수가 같은 오타라 컴파일된 파일에서 바로 바꿔도 깨지지 않는다.
+  bug) BREAK='jar xf onmark.jar $C && sed -i "s/INSERT INTO registrations/INSERT INTO registratoins/" $C && grep -q "INSERT INTO registratoins" $C && jar uf onmark.jar $C' ;;
   *) echo "crash 또는 bug" >&2; exit 2 ;;
 esac
 if [[ ${3:-} == --local ]]; then FROM=$GOOD; else
@@ -17,7 +18,10 @@ if [[ ${3:-} == --local ]]; then FROM=$GOOD; else
   FROM=$REGISTRY/onmark:$GOOD
 fi
 TAG=$(printf '%s-%s' "$KIND" "$GOOD" | sha1sum | cut -c1-40)
-printf 'FROM %s\nUSER root\n%s\nUSER node\nENV APP_VERSION=%s\n' "$FROM" "$BREAK" "$TAG" |
+# 실행 이미지에는 jar를 고치는 도구가 없어, JDK 이미지에서 고친 뒤 바꿔 넣는다.
+JDK=$(sed -n 's/^FROM \(eclipse-temurin.*jdk[^ ]*\) .*/\1/p' "$(dirname "$0")/../app/Dockerfile")
+printf 'FROM %s AS good\nFROM %s AS broken\nWORKDIR /w\nCOPY --from=good /app/onmark.jar ./\nENV C=com/onmark/registration/RegistrationRepository.class\nRUN %s\nFROM good\nCOPY --from=broken /w/onmark.jar ./\nENV APP_VERSION=%s\n' \
+  "$FROM" "$JDK" "$BREAK" "$TAG" |
   docker build -q --provenance=false -t "onmark:$KIND" - >/dev/null
 if [[ ${3:-} != --local ]]; then
   if ! aws ecr describe-images --repository-name onmark --image-ids "imageTag=$TAG" >/dev/null 2>&1; then

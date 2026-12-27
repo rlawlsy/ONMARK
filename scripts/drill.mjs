@@ -39,7 +39,7 @@ const lab = () => ({
   },
   faults: {
     // ECS처럼 45초 뒤에 멈춘 컨테이너를 없애고 새로 띄운다(헬스 체크 10초 + 강제 종료까지 30초 + 시작).
-    freeze: async () => { run('docker', ['exec', 'onmark-lab-app1-1', 'sh', '-c', 'kill -STOP $(pidof node)']); await wait(45_000); sh(`${compose} kill app1`); sh(`${compose} up -d app1`); },
+    freeze: async () => { run('docker', ['exec', 'onmark-lab-app1-1', 'sh', '-c', 'kill -STOP $(pidof java)']); await wait(45_000); sh(`${compose} kill app1`); sh(`${compose} up -d app1`); },
     redis: async () => { sh(`${compose} stop -t 0 redis`); await wait(20_000); sh(`${compose} start redis`); },
     db: async () => { sh(`${compose} stop -t 1 pg`); await wait(20_000); sh(`${compose} start pg`); },
   },
@@ -53,7 +53,7 @@ const aws = () => {
     faults: {
       freeze: async () => {
         const task = sh(`aws ecs list-tasks --cluster ${NAME} --service-name ${NAME} --query taskArns[0] --output text`);
-        run('bash', ['scripts/ecs-exec.sh', task.split('/').pop(), 'kill -STOP $(pidof node)']);
+        run('bash', ['scripts/ecs-exec.sh', task.split('/').pop(), 'kill -STOP $(pidof java)']);
       },
       redis: async () => sh(`aws elasticache test-failover --replication-group-id ${out('redis_group_id')} --node-group-id 0001 --query ReplicationGroup.Status --output text`),
       db: async () => sh(`aws rds reboot-db-instance --db-instance-identifier ${out('db_identifier')} --force-failover --query DBInstance.DBInstanceStatus --output text`),

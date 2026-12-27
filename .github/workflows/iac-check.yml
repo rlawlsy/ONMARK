@@ -49,7 +49,7 @@ jobs:
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip install --quiet jmespath==1.1.0
           /tmp/venv/bin/python tests/deploy_test.py
 
-  # 배포할 이미지를 만들고, 그 이미지 안에서 테스트한다. 시험한 것과 배포하는 것이 같아진다.
+  # 코드를 테스트하고, 배포할 이미지를 배포 환경과 같은 조건으로 켜 본다. 확인한 이미지를 그대로 배포에 넘긴다.
   app:
     runs-on: ubuntu-latest
     steps:
@@ -63,9 +63,11 @@ jobs:
           docker run -d --name pg --network test -e POSTGRES_PASSWORD=test postgres:16.16-alpine # CI 안에서만 쓰는 시험용 값
           docker run -d --name redis --network test redis:7.4.12-alpine
           timeout 60 sh -c 'until docker exec pg pg_isready -q -h 127.0.0.1; do sleep 1; done'
-          docker run --rm --network test --read-only -v "$PWD/app/test:/app/test:ro" \
+          docker run --rm --network test -v "$PWD/app:/app" -w /app \
             -e TEST_DB_HOST=pg -e TEST_DB_PORT=5432 -e TEST_REDIS_HOST=redis -e TEST_REDIS_PORT=6379 \
-            onmark:ci sh -c 'node --test test/*.test.js'
+            eclipse-temurin:21.0.13.1_2-jdk-alpine ./gradlew --no-daemon test
+      - name: image test (배포할 이미지를 배포 환경처럼 켜서 신청까지)
+        run: bash tests/image_test.sh onmark:ci
       - name: trivy image (고칠 수 있는 HIGH 이상 0건)
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0

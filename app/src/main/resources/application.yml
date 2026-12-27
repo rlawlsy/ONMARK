@@ -4,6 +4,7 @@ server:
   address: ${HOST:0.0.0.0}
   shutdown: graceful # 종료 신호를 받으면 처리 중인 요청은 끝내고 닫는다
   tomcat:
+    basedir: ${TOMCAT_DIR:} # 비워 두면 임시 폴더를 만들어 쓴다
     keep-alive-timeout: 65s # ALB idle timeout(60s)보다 길게. 앱이 먼저 닫으면 그 순간 실려 온 요청이 502가 된다
     max-keep-alive-requests: -1 # 기본값은 요청 100개마다 연결을 닫는다. 위와 같은 이유로 끈다
     accept-count: 1024
