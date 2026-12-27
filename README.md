@@ -4,7 +4,7 @@
 
 "On your mark", 제자리에. 열리는 순간 모두 같은 출발선에서 신청하는 서비스입니다.
 
-**기술**: Node.js · React · PostgreSQL · Redis · Terraform · ECS Fargate · GitHub Actions
+**기술**: Java 21 · Spring Boot 4 · React · PostgreSQL · Redis · Terraform · ECS Fargate · GitHub Actions
 
 - **포트폴리오** : https://rlawlsy.github.io/ONMARK/
 - **AI 활용 기록**: [`ai-log.md`](ai-log.md) · **오픈소스**: [`THIRD_PARTY.md`](THIRD_PARTY.md) · **AI 작업 지침**: [`CLAUDE.md`](CLAUDE.md) · **라이선스**: [MIT](LICENSE)
@@ -42,11 +42,11 @@ flowchart LR
 ## 배포와 되돌리기
 ```mermaid
 flowchart LR
-  P[main에 push] --> I[이미지 만들기] --> T[그 이미지 안에서 테스트<br/>취약점 검사] --> E[ECR에 올리기] --> N[새 컨테이너 켜기] --> H{정상?}
+  P[main에 push] --> I[이미지 만들기] --> T[테스트<br/>이미지 켜 보기 · 취약점 검사] --> E[ECR에 올리기] --> N[새 컨테이너 켜기] --> H{정상?}
   H -->|예| O[옛 컨테이너 내리기]
   H -->|아니요| B[이전 버전으로 자동 되돌리기]
 ```
-- push마다 서버 테스트 42개(진짜 PostgreSQL·Redis), Chrome 화면 테스트 12개, 배포 스크립트 모의 시험 8개, Conftest 정책 테스트 18개를 돌립니다. trivy(MEDIUM 이상)·tflint 경고와 gitleaks 발견은 0건입니다.
+- push마다 서버 테스트 52개(JUnit, 진짜 PostgreSQL·Redis), Chrome 화면 테스트 12개, 배포 스크립트 모의 시험 8개, Conftest 정책 테스트 18개를 돌립니다. trivy(MEDIUM 이상)·tflint 경고와 gitleaks 발견은 0건입니다.
 - 시험한 이미지를 다시 만들지 않고 **그대로** 올립니다. 이미지 이름은 커밋 번호이고 덮어쓸 수 없습니다.
 - 새 컨테이너가 정상으로 확인된 뒤에 옛것을 내려, 배포 중에도 2개 이상이 요청을 받습니다.
 - 새 버전이 켜지지 않거나(ECS circuit breaker), 켜진 뒤 ALB 오류(5xx) 비율이 1%를 넘어 CloudWatch 경보가 울리면 이전 버전으로 자동으로 돌아갑니다(자동 롤백). 손으로 되돌릴 때는 Actions의 `rollback`에 예전 커밋 번호를 넣습니다.
@@ -55,7 +55,18 @@ flowchart LR
 ## 오픈과 장애 시험
 `scripts/drill.mjs`는 학생처럼 움직입니다. 페이지를 열어 두고 기다리다가 열리면 1초 안에 한꺼번에 누르고, 매진이면 대기를 신청하고, 응답이 끊기면 저장됐는지 확인한 뒤 다시 누릅니다. 끝나면 DB의 명단과 사용자가 들은 답을 한 명씩 맞춰 봅니다.
 
-AWS에 올리기 전에 축소판(`tests/lab`: 앱 2개, 로드밸런서, DB 왕복 2ms 지연)에서 먼저 돌려 아래 문제를 찾아 고쳤습니다. 축소판에서 잰 값이라 AWS 결과와는 다를 수 있습니다.
+AWS에 올리기 전에 축소판(`tests/lab`: 앱 2개, 로드밸런서, DB 왕복 2ms 지연)에서 먼저 돌려 문제를 찾아 고칩니다. 축소판에서 잰 값이라 AWS 결과와는 다를 수 있습니다.
+
+신청 서버는 Node.js로 만들었다가 기능과 API를 그대로 두고 Spring Boot로 옮겼습니다. 결과는 어느 서버로 쟀는지 나눠 적습니다.
+
+**지금 서버(Spring Boot)**: 0.5 vCPU 2개
+
+| 시험 | 고치기 전 | 고친 뒤 | 원인과 조치 |
+|---|---|---|---|
+| 막 켠 서버에 500명 오픈, 실패가 나온 횟수 | 20번 중 3번 (한 번에 7~8건) | **10번 중 0번** (가장 늦은 답 2.2초) | DB 연결 풀(HikariCP)이 기다린 순서를 지키지 않아 먼저 온 몇 명이 3초 넘게 밀림 → 온 순서대로 저장하러 보냄 |
+| DB 20초 중단, 행사 보기 실패 | - | 0건 | DB가 멈춘 동안 마지막 값을 보여 줌 |
+
+**이전 서버(Node.js)**
 
 | 시험 | 고치기 전 | 고친 뒤 | 원인과 조치 |
 |---|---|---|---|
@@ -71,8 +82,8 @@ node scripts/drill.mjs open --n 500
 node scripts/drill.mjs fault --kind db
 ```
 
-## AWS 시험 결과(2026-12-20~21)
-지금 구성을 시드니에 켜고 서울의 PC 한 대에서 잰 값입니다. 모든 시험에서 정원을 넘거나, 됐다고 들었는데 명단에 없는 신청은 0건이었습니다.
+## AWS 시험 결과(2026-12-20~21, 이전 Node.js 서버)
+같은 인프라에 **이전 Node.js 서버**를 올려 시드니에 켜고, 서울의 PC 한 대에서 잰 값입니다. Spring Boot 서버는 아직 AWS에서 재지 않았습니다. 모든 시험에서 정원을 넘거나, 됐다고 들었는데 명단에 없는 신청은 0건이었습니다.
 
 **오픈**: 정원 300명, 대기 100명. 모두가 1초 안에 신청을 누릅니다.
 
@@ -113,7 +124,7 @@ node scripts/drill.mjs fault --kind db
 
 ## 저장소 구성
 ```
-├─ app/          # 신청 서버(Node.js, pg, redis): server.js, lib/, test/
+├─ app/          # 신청 서버(Spring Boot): src/main, src/test
 │  └─ web/       # 학생·학생회 화면(React, TypeScript), test/(Chrome 화면 테스트)
 ├─ terraform/    # 인프라 코드, policy/(Conftest), bootstrap/(이미지 저장소와 배포 권한, 계속 유지)
 ├─ tests/        # k6 시나리오, lab/(AWS 축소판), 배포 스크립트 모의 시험
@@ -155,14 +166,14 @@ node scripts/drill.mjs fault --target aws --kind deploy --version $(scripts/bad-
 ```bash
 docker run -d --rm --name onmark-test-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:15432:5432 postgres:16.16-alpine
 docker run -d --rm --name onmark-test-redis -p 127.0.0.1:16379:6379 redis:7.4.12-alpine
-cd app && npm ci && npm test
+cd app && ./gradlew test bootJar                 # JDK 21이 필요합니다
 cd web && npm ci && npm run build && npm test    # 설치된 Chrome을 씁니다
 ```
 위의 두 컨테이너를 켠 채로 화면을 직접 볼 수 있습니다. 학생 화면은 http://127.0.0.1:8080 , 학생회 화면은 `/admin`입니다.
 ```bash
 docker exec onmark-test-pg createdb -U postgres onmark
 cd app && HOST=127.0.0.1 DB_HOST=127.0.0.1 DB_PORT=15432 DB_USER=postgres DB_PASSWORD=test DB_SSL=false \
-  REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin npm start
+  REDIS_URL=redis://127.0.0.1:16379 PIN_SECRET=local-only-pin-secret ADMIN_TOKEN=local-admin java -jar build/libs/onmark.jar
 ```
 > **AWS 배포 상태**: 이미지 저장소와 배포 권한(`bootstrap/`)은 AWS에 있고, main의 이미지가 자동으로 올라갑니다. 서비스는 요금 때문에 시험할 때만 켜고, 끝나면 지웁니다. 켜 둔 동안 시간당 약 $0.26(0.5 vCPU 컨테이너 2개), 큰 오픈 때 1 vCPU 4개로 늘리면 약 $0.43입니다(12월 공개 단가로 계산).
 

@@ -8,7 +8,7 @@ import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.ValueSerializer;
 
-/** 시각을 Node 서버와 같은 모양(2027-01-10T09:00:00.000Z)으로 보낸다. 기본값은 소수점 자릿수가 값마다 다르다. */
+/** 시각을 늘 같은 모양(2027-01-10T09:00:00.000Z)으로 보낸다. 기본값은 소수점 자릿수가 값마다 다르다. */
 @JacksonComponent
 class InstantSerializer extends ValueSerializer<Instant> {
 
