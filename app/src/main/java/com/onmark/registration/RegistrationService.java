@@ -24,14 +24,16 @@ class RegistrationService {
     private final PinHasher pinHasher;
     private final SeatGate gate;
     private final PinLimiter pinLimiter;
+    private final SaveQueue saveQueue;
 
     RegistrationService(RegistrationRepository registrations, WaitlistService waitlist, PinHasher pinHasher,
-            SeatGate gate, PinLimiter pinLimiter) {
+            SeatGate gate, PinLimiter pinLimiter, SaveQueue saveQueue) {
         this.registrations = registrations;
         this.waitlist = waitlist;
         this.pinHasher = pinHasher;
         this.gate = gate;
         this.pinLimiter = pinLimiter;
+        this.saveQueue = saveQueue;
     }
 
     RegistrationResult register(int eventId, Student student) {
@@ -97,7 +99,7 @@ class RegistrationService {
 
         RegistrationResult result = null;
         try {
-            result = save.get();
+            result = saveQueue.inOrder(save);
             return result;
         } catch (DuplicateKeyException e) { // 같은 행사에 같은 학번은 DB가 막는다
             return RegistrationResult.rejected(Code.DUPLICATE);
