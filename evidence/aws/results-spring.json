@@ -1,0 +1,364 @@
+[
+ {
+  "label": "aws-500-1-1227134812",
+  "test": "open",
+  "target": "aws",
+  "people": 500,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 99,
+  "sinceOpenMs": {
+   "med": 988,
+   "p(95)": 1712,
+   "p(99)": 2908,
+   "max": 8212
+  },
+  "answerMs": {
+   "med": 316,
+   "p(95)": 1140,
+   "p(99)": 1205,
+   "max": 1341
+  },
+  "refreshMs": {
+   "p(95)": 394,
+   "p(99)": 520,
+   "max": 632,
+   "med": 180
+  },
+  "failedPct": 0.436,
+  "failures": {
+   "refresh 1220": 13
+  },
+  "requests": 2981,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 100
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-500-2-1227134857",
+  "test": "open",
+  "target": "aws",
+  "people": 500,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 99.2,
+  "sinceOpenMs": {
+   "p(99)": 1781,
+   "max": 10523,
+   "med": 720,
+   "p(95)": 1332
+  },
+  "answerMs": {
+   "p(99)": 444,
+   "max": 490,
+   "med": 201,
+   "p(95)": 408
+  },
+  "refreshMs": {
+   "max": 518,
+   "med": 179,
+   "p(95)": 356,
+   "p(99)": 434
+  },
+  "failedPct": 0.266,
+  "failures": {
+   "refresh 1220": 8
+  },
+  "requests": 3002,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 100
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-1000-1227134958",
+  "test": "open",
+  "target": "aws",
+  "people": 1000,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 99.3,
+  "sinceOpenMs": {
+   "med": 1200,
+   "p(95)": 2357,
+   "p(99)": 2538,
+   "max": 10731
+  },
+  "answerMs": {
+   "med": 641,
+   "p(95)": 1405,
+   "p(99)": 2215,
+   "max": 2299
+  },
+  "refreshMs": {
+   "med": 185,
+   "p(95)": 958,
+   "p(99)": 1250,
+   "max": 1689
+  },
+  "failedPct": 0.226,
+  "failures": {
+   "refresh 1220": 14,
+   "refresh 1050": 1
+  },
+  "requests": 6634,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 600
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-3000-1-1228064525",
+  "test": "open",
+  "target": "aws",
+  "people": 3000,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 96,
+  "sinceOpenMs": {
+   "med": 1493,
+   "p(95)": 2389,
+   "p(99)": 8619,
+   "max": 10651
+  },
+  "answerMs": {
+   "med": 841,
+   "p(95)": 1648,
+   "p(99)": 1862,
+   "max": 3064
+  },
+  "refreshMs": {
+   "med": 183,
+   "p(95)": 822,
+   "p(99)": 1533,
+   "max": 1753
+  },
+  "failedPct": 1.079,
+  "failures": {
+   "refresh 1220": 196,
+   "register 1220": 26,
+   "wait 1220": 4
+  },
+  "requests": 20945,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 2600
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-3000-2-1228064612",
+  "test": "open",
+  "target": "aws",
+  "people": 3000,
+  "seats": 300,
+  "wait": 100,
+  "spreadMs": 1000,
+  "within3sPct": 96.37,
+  "sinceOpenMs": {
+   "med": 837,
+   "p(95)": 1811,
+   "p(99)": 8244,
+   "max": 10581
+  },
+  "answerMs": {
+   "med": 357,
+   "p(95)": 1019,
+   "p(99)": 1163,
+   "max": 3104
+  },
+  "refreshMs": {
+   "p(99)": 1030,
+   "max": 1224,
+   "med": 182,
+   "p(95)": 705
+  },
+  "failedPct": 1.051,
+  "failures": {
+   "refresh 1220": 201,
+   "register 1220": 16,
+   "wait 1220": 1,
+   "refresh 1050": 1,
+   "wait 1050": 1,
+   "my 1220": 1
+  },
+  "requests": 21020,
+  "results": {
+   "OK": 300,
+   "WAITING": 100,
+   "WAIT_FULL": 2600
+  },
+  "saved": {
+   "registered": 300,
+   "waiting": 100
+  },
+  "problems": []
+ },
+ {
+  "label": "aws-deploy-1228064844",
+  "test": "fault",
+  "kind": "deploy",
+  "target": "aws",
+  "secs": 490,
+  "injectedAt": "2026-12-28T06:49:35.731Z",
+  "write": {
+   "total": 9204,
+   "failed": 2,
+   "failedPct": 0.02,
+   "failures": {
+    "0 1220": 2
+   },
+   "failWindowSec": {
+    "from": -18.1,
+    "to": -11.1
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 202,
+   "p95AfterMs": 206,
+   "maxAfterMs": 1138
+  },
+  "read": {
+   "total": 13806,
+   "failed": 1,
+   "failedPct": 0.01,
+   "failures": {
+    "0 1220": 1
+   },
+   "failWindowSec": {
+    "from": -15.3,
+    "to": -15.3
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 194,
+   "p95AfterMs": 199,
+   "maxAfterMs": 1208
+  },
+  "warmup": {
+   "total": 1492,
+   "failed": 33
+  },
+  "savedButFailed": 0,
+  "problems": [
+   "장애를 넣기 전에도 실패가 있었음(이 결과는 쓰지 말 것)"
+  ]
+ },
+ {
+  "label": "aws-freeze-1228065721",
+  "test": "fault",
+  "kind": "freeze",
+  "target": "aws",
+  "secs": 270,
+  "injectedAt": "2026-12-28T06:58:12.434Z",
+  "write": {
+   "total": 4805,
+   "failed": 51,
+   "failedPct": 1.06,
+   "failures": {
+    "0 1050": 51
+   },
+   "failWindowSec": {
+    "from": 13.9,
+    "to": 36.1
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 196,
+   "p95AfterMs": 204,
+   "maxAfterMs": 664
+  },
+  "read": {
+   "total": 7207,
+   "failed": 102,
+   "failedPct": 1.42,
+   "failures": {
+    "0 1050": 102
+   },
+   "failWindowSec": {
+    "from": 14,
+    "to": 36.1
+   },
+   "slowOver3s": 0,
+   "p95BeforeMs": 189,
+   "p95AfterMs": 197,
+   "maxAfterMs": 694
+  },
+  "warmup": {
+   "total": 1490,
+   "failed": 24
+  },
+  "savedButFailed": 0,
+  "problems": []
+ },
+ {
+  "label": "aws-db-1228070220",
+  "test": "fault",
+  "kind": "db",
+  "target": "aws",
+  "secs": 270,
+  "injectedAt": "2026-12-28T07:03:11.320Z",
+  "write": {
+   "total": 4804,
+   "failed": 246,
+   "failedPct": 5.12,
+   "failures": {
+    "0 1220": 1,
+    "503 1503": 205,
+    "0 1050": 40
+   },
+   "failWindowSec": {
+    "from": -10.5,
+    "to": 33.3
+   },
+   "slowOver3s": 5,
+   "p95BeforeMs": 202,
+   "p95AfterMs": 223,
+   "maxAfterMs": 3266
+  },
+  "read": {
+   "total": 7206,
+   "failed": 0,
+   "failedPct": 0,
+   "failures": {},
+   "failWindowSec": null,
+   "slowOver3s": 12,
+   "p95BeforeMs": 199,
+   "p95AfterMs": 221,
+   "maxAfterMs": 3302
+  },
+  "warmup": {
+   "total": 1490,
+   "failed": 25
+  },
+  "savedButFailed": 0,
+  "problems": [
+   "장애를 넣기 전에도 실패가 있었음(이 결과는 쓰지 말 것)"
+  ]
+ }
+]
