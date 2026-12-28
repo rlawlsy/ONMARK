@@ -1,0 +1,2 @@
+# tests/image_test.sh의 ADMIN_TOKEN=image-test. 시험 컨테이너에서만 쓰는 값이고 실제 비밀이 아니다.
+54dd55ab2f7d410583620e4dacc21f6b330851b3:tests/image_test.sh:curl-auth-header:29
